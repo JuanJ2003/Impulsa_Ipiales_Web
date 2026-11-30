@@ -1,0 +1,21 @@
+<h1>Categorías de emprendimientos</h1>
+
+@if (cargando()) {
+    <p>Consultando la API...</p>
+    } @else if (error()) {
+    <p>{{ error() }}</p>
+    } @else if (categorias().length === 0) {
+    <p>No hay categorías disponibles.</p>
+} @else {
+    <ul>
+        @for (categoria of categorias(); track categoria.id) {
+        <li>
+            <strong>{{ categoria.nombre }}</strong>
+
+            @if (categoria.descripcion) {
+            <p>{{ categoria.descripcion }}</p>
+            }
+        </li>
+        }
+    </ul>
+}

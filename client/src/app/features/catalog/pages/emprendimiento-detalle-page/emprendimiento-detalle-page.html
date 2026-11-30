@@ -1,0 +1,276 @@
+<div class="store-wrap">
+  @if (cargando()) {
+    <div class="store-state card">
+      <div class="store-skeleton-bar"></div>
+      <p>Cargando tienda e información del emprendimiento...</p>
+    </div>
+  } @else if (error()) {
+    <div class="store-state card error-box">
+      <h1>No pudimos cargar el perfil</h1>
+      <p>{{ error() }}</p>
+      <div class="state-actions">
+        <button type="button" class="btn-outline" (click)="reintentar()">Reintentar</button>
+        <a routerLink="/catalogo" class="btn-primary-green">Volver al catálogo</a>
+      </div>
+    </div>
+  } @else if (emprendimiento(); as emp) {
+    <!-- Breadcrumb -->
+    <nav class="breadcrumb" aria-label="Ruta de navegación">
+      <a routerLink="/">Inicio</a>
+      <svg lucideChevronRight [size]="14" aria-hidden="true"></svg>
+      <a routerLink="/catalogo">Catálogo</a>
+      <svg lucideChevronRight [size]="14" aria-hidden="true"></svg>
+      <span class="crumb-actual">{{ emp.nombre }}</span>
+    </nav>
+
+    <!-- Cabecera Storefront del Emprendimiento -->
+    <section class="store-header card">
+      <div class="store-brand-grid">
+        <div class="store-logo-box">
+          <app-imagen-negocio
+            [url]="emp.imagen_url"
+            [alt]="emp.nombre"
+            tipo="negocio"
+            [iconSize]="44"
+          />
+        </div>
+
+        <div class="store-info">
+          <div class="store-badges">
+            @if (emp.categoria) {
+              <span class="badge-cat">{{ emp.categoria }}</span>
+            }
+            <span class="badge-verified">
+              <svg lucideShieldCheck [size]="13" aria-hidden="true"></svg>
+              Negocio verificado · Ipiales
+            </span>
+          </div>
+
+          <div class="store-title-row">
+            <h1>{{ emp.nombre }}</h1>
+            <button
+              type="button"
+              class="btn-reportar-discreto"
+              (click)="abrirReporteEmprendimiento(emp)"
+              title="Reportar emprendimiento"
+            >
+              <svg lucideFlag [size]="14" aria-hidden="true"></svg>
+              <span>Reportar emprendimiento</span>
+            </button>
+          </div>
+
+          @if (emp.descripcion) {
+            <p class="store-desc">{{ emp.descripcion }}</p>
+          }
+
+          <div class="store-meta-chips">
+            @if (emp.direccion) {
+              <span class="meta-chip">
+                <svg lucideMapPin [size]="14" aria-hidden="true"></svg>
+                {{ emp.direccion }}
+              </span>
+            }
+            @if (emp.telefono) {
+              <a class="meta-chip link-chip" [href]="'tel:' + emp.telefono">
+                <svg lucidePhone [size]="14" aria-hidden="true"></svg>
+                {{ emp.telefono }}
+              </a>
+            }
+            @if (emp.correo_contacto) {
+              <a class="meta-chip link-chip" [href]="'mailto:' + emp.correo_contacto">
+                <svg lucideMail [size]="14" aria-hidden="true"></svg>
+                {{ emp.correo_contacto }}
+              </a>
+            }
+          </div>
+
+          <div class="store-actions">
+            @if (emp.whatsapp || emp.telefono) {
+              <a
+                class="btn-whatsapp-hero"
+                [href]="
+                  urlWhatsApp(
+                    emp.whatsapp || emp.telefono,
+                    'Hola, vi tu negocio en Impulsa Ipiales y me gustaría más información'
+                  )
+                "
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <svg lucideMessageCircle [size]="17" aria-hidden="true"></svg>
+                <span>Contactar por WhatsApp</span>
+                <svg lucideArrowUpRight [size]="15" aria-hidden="true"></svg>
+              </a>
+            }
+
+            @if (emp.sitio_web_url) {
+              <a
+                class="btn-social"
+                [href]="emp.sitio_web_url"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <svg lucideGlobe [size]="15" aria-hidden="true"></svg>
+                <span>Sitio web</span>
+              </a>
+            }
+            @if (emp.instagram_url) {
+              <a
+                class="btn-social"
+                [href]="emp.instagram_url"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <span>Instagram</span>
+                <svg lucideArrowUpRight [size]="14" aria-hidden="true"></svg>
+              </a>
+            }
+            @if (emp.facebook_url) {
+              <a
+                class="btn-social"
+                [href]="emp.facebook_url"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <span>Facebook</span>
+                <svg lucideArrowUpRight [size]="14" aria-hidden="true"></svg>
+              </a>
+            }
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Catálogo de Productos y Servicios del Emprendimiento -->
+    <section class="store-catalog">
+      <div class="catalog-top">
+        <div>
+          <h2>Catálogo de productos y servicios</h2>
+          <p>Explora las ofertas publicadas directamente por {{ emp.nombre }}.</p>
+        </div>
+        <span class="catalog-count">
+          <svg lucidePackage [size]="15" aria-hidden="true"></svg>
+          {{ publicaciones().length }}
+          {{ publicaciones().length === 1 ? 'publicación' : 'publicaciones' }}
+        </span>
+      </div>
+
+      @if (publicaciones().length === 0) {
+        <div class="store-empty card">
+          <div class="empty-icon">
+            <svg lucidePackage [size]="28" aria-hidden="true"></svg>
+          </div>
+          <h3>Aún no hay productos o servicios publicados</h3>
+          <p>Este emprendimiento todavía no ha agregado artículos visibles a su catálogo.</p>
+        </div>
+      } @else {
+        <div class="ofertas-grid">
+          @for (item of publicaciones(); track item.id) {
+            <article class="oferta-card" [class.expandida]="publicacionExpandidaId() === item.id">
+              <a [routerLink]="['/catalogo/producto', item.id]" class="oferta-media">
+                <app-imagen-negocio
+                  [url]="item.imagen_url"
+                  [alt]="item.nombre"
+                  [tipo]="item.tipo === 'servicio' ? 'servicio' : 'producto'"
+                  [iconSize]="36"
+                />
+                <span class="badge-tipo" [class.servicio]="item.tipo === 'servicio'">
+                  {{ item.tipo === 'servicio' ? 'Servicio' : 'Producto' }}
+                </span>
+              </a>
+
+              <div class="oferta-body">
+                @if (item.nombre_categoria) {
+                  <span class="oferta-cat">{{ item.nombre_categoria }}</span>
+                }
+
+                <h3 class="oferta-titulo">
+                  <a [routerLink]="['/catalogo/producto', item.id]" class="oferta-tit-link">{{ item.nombre }}</a>
+                </h3>
+
+                <p class="oferta-precio">{{ formatearPrecio(item.precio) }}</p>
+
+                @if (item.descripcion) {
+                  <p
+                    class="oferta-desc"
+                    [class.clamp]="publicacionExpandidaId() !== item.id"
+                  >
+                    {{ item.descripcion }}
+                  </p>
+                }
+
+                <!-- Panel expandido de consulta directa al hacer clic en "Me interesa / Consultar" (HU-17) -->
+                @if (publicacionExpandidaId() === item.id) {
+                  <div class="consulta-panel">
+                    <p class="consulta-label">Contacto directo para esta oferta</p>
+                    @if (emp.whatsapp || emp.telefono) {
+                      <a
+                        class="btn-whatsapp-item"
+                        [href]="urlWhatsAppItem(emp, item)"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <svg lucideMessageCircle [size]="15" aria-hidden="true"></svg>
+                        <span>Preguntar por WhatsApp</span>
+                      </a>
+                    } @else if (emp.correo_contacto) {
+                      <a
+                        class="btn-correo-item"
+                        [href]="'mailto:' + emp.correo_contacto + '?subject=Consulta: ' + item.nombre"
+                      >
+                        <svg lucideMail [size]="15" aria-hidden="true"></svg>
+                        <span>Escribir al correo</span>
+                      </a>
+                    } @else {
+                      <p class="consulta-sin-contacto">
+                        Consulta los datos de contacto en la cabecera del negocio.
+                      </p>
+                    }
+                  </div>
+                }
+
+                <div class="oferta-footer">
+                  <button
+                    type="button"
+                    class="btn-consultar"
+                    [class.activo]="publicacionExpandidaId() === item.id"
+                    (click)="toggleDetallePublicacion(item)"
+                  >
+                    <svg lucideMessageCircle [size]="15" aria-hidden="true"></svg>
+                    <span>
+                      {{
+                        publicacionExpandidaId() === item.id
+                          ? 'Ocultar consulta'
+                          : 'Me interesa / Consultar'
+                      }}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    class="btn-reportar-item"
+                    (click)="abrirReportePublicacion(item)"
+                    title="Reportar publicación"
+                    aria-label="Reportar"
+                  >
+                    <svg lucideFlag [size]="14" aria-hidden="true"></svg>
+                    <span>Reportar</span>
+                  </button>
+                </div>
+              </div>
+            </article>
+          }
+        </div>
+      }
+    </section>
+  }
+
+  <app-reporte-modal
+    [isOpen]="modalReporteAbierto()"
+    [idEmprendimiento]="reporteTarget()?.idEmprendimiento"
+    [idProducto]="reporteTarget()?.idProducto"
+    [nombreObjetivo]="reporteTarget()?.nombre || ''"
+    [tipoObjetivo]="reporteTarget()?.tipo || 'negocio'"
+    (cerrar)="cerrarModalReporte()"
+  />
+</div>

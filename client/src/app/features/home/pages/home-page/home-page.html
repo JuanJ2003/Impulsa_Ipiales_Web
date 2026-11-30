@@ -1,0 +1,261 @@
+<main class="home">
+  <!-- 1. Hero Verde Bosque -->
+  <section class="hero" aria-labelledby="hero-titulo">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <span class="hero-badge">Vitrina Digital de Ipiales</span>
+        <h1 id="hero-titulo">Impulsa tu emprendimiento en Ipiales</h1>
+        <p class="hero-sub">
+          Descubre productos, servicios y negocios locales verificados en un solo lugar.
+          Compra directo al emprendedor sin intermediarios ni comisiones.
+        </p>
+
+        <div class="hero-ctas">
+          <a routerLink="/catalogo" class="btn btn-amber">
+            <svg lucideShoppingBag [size]="18" aria-hidden="true"></svg>
+            <span>Explorar Catálogo</span>
+          </a>
+          @if (usuario()) {
+            <a routerLink="/panel" class="btn btn-ghost">
+              <svg lucideStore [size]="18" aria-hidden="true"></svg>
+              <span>Ir a mi Panel</span>
+            </a>
+          } @else {
+            <a routerLink="/registro" class="btn btn-ghost">
+              <svg lucideStore [size]="18" aria-hidden="true"></svg>
+              <span>Registra tu Negocio</span>
+            </a>
+          }
+        </div>
+      </div>
+
+      <div class="hero-visual" aria-label="Indicadores de confianza de Impulsa Ipiales">
+        <div class="hero-float-card hero-card-top">
+          <span class="float-ico" aria-hidden="true"><svg lucideShieldCheck [size]="20"></svg></span>
+          <div>
+            <strong>Negocios verificados</strong>
+            <small>Perfiles y ofertas moderados</small>
+          </div>
+        </div>
+
+        <div class="hero-float-card hero-card-mid">
+          <span class="float-ico float-ico-amber" aria-hidden="true"><svg lucideMessageCircle [size]="20"></svg></span>
+          <div>
+            <strong>Contacto directo por WhatsApp</strong>
+            <small>Acuerda tu compra sin intermediarios</small>
+          </div>
+        </div>
+
+        <div class="hero-float-card hero-card-bot">
+          <span class="float-ico" aria-hidden="true"><svg lucideTag [size]="20"></svg></span>
+          <div>
+            <strong>Sin comisiones por venta</strong>
+            <small>100 % para el comercio de Ipiales</small>
+          </div>
+        </div>
+
+        <div class="hero-trust-row">
+          <span><svg lucideCircleCheck [size]="15" aria-hidden="true"></svg> Registro gratuito</span>
+          <span><svg lucideCircleCheck [size]="15" aria-hidden="true"></svg> Catálogo local activo</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Fila de Categorías Interactivas -->
+  <section class="sec" aria-labelledby="cat-titulo">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <h2 id="cat-titulo">Explora por categorías</h2>
+          <p class="sec-sub">Encuentra rápidamente productos y servicios de emprendedores locales.</p>
+        </div>
+        <a routerLink="/catalogo" class="link-ver-todo">
+          <span>Ver catálogo</span>
+          <svg lucideChevronRight [size]="16" aria-hidden="true"></svg>
+        </a>
+      </div>
+
+      @if (cargandoCategorias()) {
+        <p class="estado-txt" role="status">Cargando categorías...</p>
+      } @else if (categorias().length === 0) {
+        <p class="estado-txt">Las categorías estarán disponibles muy pronto.</p>
+      } @else {
+        <div class="cats-row">
+          @for (cat of categorias(); track cat.id) {
+            <a
+              class="cat-pill"
+              routerLink="/catalogo"
+              [queryParams]="{ categoria: cat.id }"
+              [attr.title]="cat.descripcion || cat.nombre"
+            >
+              <span class="cat-circle" aria-hidden="true">
+                @switch (iconoCategoria(cat.nombre)) {
+                  @case ('alimentos') { <svg lucideUtensils [size]="22"></svg> }
+                  @case ('ropa') { <svg lucideShirt [size]="22"></svg> }
+                  @case ('belleza') { <svg lucideSparkles [size]="22"></svg> }
+                  @case ('hogar') { <svg lucideHouse [size]="22"></svg> }
+                  @case ('servicios') { <svg lucideBriefcase [size]="22"></svg> }
+                  @case ('tecnologia') { <svg lucideLaptop [size]="22"></svg> }
+                  @default { <svg lucideTag [size]="22"></svg> }
+                }
+              </span>
+              <span class="cat-name">{{ cat.nombre }}</span>
+            </a>
+          }
+        </div>
+      }
+    </div>
+  </section>
+
+  <!-- 3. Productos y Servicios Recientes (Vitrina E-commerce) -->
+  <section class="sec sec-tint" aria-labelledby="recientes-titulo">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <h2 id="recientes-titulo">Productos y Servicios Recientes</h2>
+          <p class="sec-sub">Ofertas recién publicadas por negocios locales de Ipiales.</p>
+        </div>
+        <a routerLink="/catalogo" [queryParams]="{ vista: 'productos' }" class="link-ver-todo">
+          <span>Ver todo</span>
+          <svg lucideChevronRight [size]="16" aria-hidden="true"></svg>
+        </a>
+      </div>
+
+      @if (cargandoPublicaciones()) {
+        <p class="estado-txt" role="status">Cargando ofertas recientes...</p>
+      } @else if (publicacionesRecientes().length === 0) {
+        <div class="empty-inline">
+          <svg lucidePackage [size]="24" aria-hidden="true"></svg>
+          <span>Pronto verás aquí los productos y servicios destacados de nuestros emprendedores.</span>
+        </div>
+      } @else {
+        <div class="prod-grid">
+          @for (pub of publicacionesRecientes(); track pub.id_producto) {
+            <article class="prod-card">
+              <a [routerLink]="['/catalogo/producto', pub.id_producto]" class="prod-img-wrap">
+                <app-imagen-negocio [url]="pub.imagen_url" [alt]="pub.nombre" [tipo]="pub.tipo" [iconSize]="40" />
+                <span class="badge-tipo" [class.badge-servicio]="pub.tipo === 'servicio'">
+                  {{ pub.tipo === 'servicio' ? 'Servicio' : 'Producto' }}
+                </span>
+              </a>
+              <div class="prod-body">
+                <a [routerLink]="['/catalogo', pub.id_emprendimiento]" class="prod-biz">{{ pub.nombre_emprendimiento }}</a>
+                <h3 class="prod-tit">
+                  <a [routerLink]="['/catalogo/producto', pub.id_producto]" class="prod-tit-link">{{ pub.nombre }}</a>
+                </h3>
+                <strong class="prod-price">{{ formatearPrecio(pub.precio) }}</strong>
+              </div>
+            </article>
+          }
+        </div>
+      }
+    </div>
+  </section>
+
+  <!-- 4. Emprendimientos Destacados -->
+  <section class="sec" aria-labelledby="destacados-titulo">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <h2 id="destacados-titulo">Emprendimientos Destacados</h2>
+          <p class="sec-sub">Negocios locales listos para atenderte directamente en Ipiales.</p>
+        </div>
+        <a routerLink="/catalogo" [queryParams]="{ vista: 'emprendimientos' }" class="link-ver-todo">
+          <span>Ver todo</span>
+          <svg lucideChevronRight [size]="16" aria-hidden="true"></svg>
+        </a>
+      </div>
+
+      @if (cargandoDestacados()) {
+        <p class="estado-txt" role="status">Cargando emprendimientos...</p>
+      } @else if (errorDestacados()) {
+        <div class="estado-err" role="alert">
+          <p>{{ errorDestacados() }}</p>
+          <button type="button" class="btn btn-borde" (click)="cargarDestacados()">Reintentar</button>
+        </div>
+      } @else if (destacados().length === 0) {
+        <div class="empty-inline">
+          <svg lucideStore [size]="24" aria-hidden="true"></svg>
+          <span>Aún no hay negocios publicados. ¡Sé el primero en registrar tu emprendimiento!</span>
+        </div>
+      } @else {
+        <div class="biz-grid">
+          @for (emp of destacados(); track emp.id) {
+            <article class="biz-card">
+              <a [routerLink]="['/catalogo', emp.id]" class="biz-img" [attr.aria-label]="'Ver perfil de ' + emp.nombre">
+                <app-imagen-negocio [url]="emp.imagen_url" [alt]="'Imagen de ' + emp.nombre" tipo="negocio" ajuste="contain" [iconSize]="42" />
+              </a>
+              <div class="biz-body">
+                @if (emp.categoria) {
+                  <span class="biz-cat">{{ emp.categoria }}</span>
+                }
+                <h3>
+                  <a [routerLink]="['/catalogo', emp.id]" class="biz-tit-link">{{ emp.nombre }}</a>
+                </h3>
+                <p>{{ resumir(emp.descripcion) }}</p>
+                <a [routerLink]="['/catalogo', emp.id]" class="biz-link">
+                  <span>Visitar vitrina</span>
+                  <svg lucideArrowRight [size]="16" aria-hidden="true"></svg>
+                </a>
+              </div>
+            </article>
+          }
+        </div>
+      }
+    </div>
+  </section>
+
+  <!-- 5. Cómo funciona (01, 02, 03) -->
+  <section id="como-funciona" class="sec sec-tint" aria-labelledby="como-titulo">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <h2 id="como-titulo">¿Cómo funciona Impulsa Ipiales?</h2>
+          <p class="sec-sub">Tres pasos simples para impulsar el comercio de nuestra ciudad.</p>
+        </div>
+      </div>
+
+      <div class="steps-grid">
+        <article class="step-card">
+          <span class="step-num" aria-hidden="true">01</span>
+          <h3>Explora la oferta local</h3>
+          <p>
+            Navega por categorías o busca productos, servicios y negocios verificados de emprendedores en Ipiales.
+          </p>
+        </article>
+
+        <article class="step-card">
+          <span class="step-num" aria-hidden="true">02</span>
+          <h3>Conecta sin comisiones</h3>
+          <p>
+            Consulta precios, detalles del servicio y habla directamente con el negocio vía WhatsApp, teléfono o redes.
+          </p>
+        </article>
+
+        <article class="step-card">
+          <span class="step-num" aria-hidden="true">03</span>
+          <h3>Crece en comunidad</h3>
+          <p>
+            Registra gratis tu emprendimiento, publica tu catálogo y mide el interés real de los visitantes en tu panel.
+          </p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Banner CTA Final -->
+  <section class="wrap sec-cta">
+    <div class="cta-banner">
+      <div>
+        <h2>¿Tienes un negocio o servicio en Ipiales?</h2>
+        <p>Crea tu vitrina digital gratis y empieza a recibir contactos directos de nuevos clientes.</p>
+      </div>
+      @if (usuario()) {
+        <a routerLink="/panel" class="btn btn-amber">Ir a mi Panel</a>
+      } @else {
+        <a routerLink="/registro" class="btn btn-amber">Crear mi cuenta gratis</a>
+      }
+    </div>
+  </section>
+</main>

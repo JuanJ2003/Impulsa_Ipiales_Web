@@ -1,0 +1,229 @@
+<div class="auth-split">
+    <!-- Columna Izquierda: Formulario -->
+    <main class="auth-panel-form">
+        <div class="auth-form-container">
+            <div class="auth-top-bar">
+                <a routerLink="/" class="enlace-volver">
+                    <svg lucideArrowLeft [size]="16" aria-hidden="true"></svg>
+                    <span>Volver al inicio</span>
+                </a>
+            </div>
+
+            <div class="marca-header">
+                <div class="marca-logo">
+                    <span class="marca-icono" aria-hidden="true">
+                        <svg lucideSprout [size]="20"></svg>
+                    </span>
+                    <div>
+                        <strong class="marca-nombre">Impulsa Ipiales</strong>
+                        <span class="marca-bajada">Emprendedores locales</span>
+                    </div>
+                </div>
+
+                <span class="pill-seguro">
+                    <svg lucideShieldCheck [size]="14" aria-hidden="true"></svg>
+                    <span>ACCESO SEGURO</span>
+                </span>
+            </div>
+
+            @if (!pasoMfa()) {
+                <header class="auth-titulo-bloque">
+                    <h1>Iniciar sesión</h1>
+                    <p class="intro">
+                        Accede a tu panel para gestionar tu negocio y publicaciones en Impulsa Ipiales.
+                    </p>
+                </header>
+
+                @if (errorServidor()) {
+                    <div class="alerta alerta-error" role="alert">
+                        <svg lucideCircleExclamationPoint [size]="18" aria-hidden="true"></svg>
+                        <span>{{ errorServidor() }}</span>
+                    </div>
+                }
+                @if (infoMfa()) {
+                    <div class="alerta alerta-info" role="status">
+                        <svg lucideShieldCheck [size]="18" aria-hidden="true"></svg>
+                        <span>{{ infoMfa() }}</span>
+                    </div>
+                }
+
+                <form [formGroup]="form" (ngSubmit)="enviar()" novalidate class="auth-form">
+                    <div class="campo">
+                        <label for="correo">Correo electrónico</label>
+                        <div class="input-con-icono">
+                            <span class="input-icono-izq" aria-hidden="true">
+                                <svg lucideMail [size]="18"></svg>
+                            </span>
+                            <input
+                                id="correo"
+                                type="email"
+                                formControlName="correo"
+                                autocomplete="email"
+                                placeholder="ejemplo@correo.com"
+                            />
+                        </div>
+                        @if (invalido('correo')) {
+                            <small class="error">Ingresa un correo electrónico válido.</small>
+                        }
+                    </div>
+
+                    <div class="campo">
+                        <div class="campo-label-row">
+                            <label for="password">Contraseña</label>
+                            <a routerLink="/recuperar-password" class="enlace-olvide">
+                                ¿Olvidaste tu contraseña?
+                            </a>
+                        </div>
+                        <div class="input-con-icono">
+                            <span class="input-icono-izq" aria-hidden="true">
+                                <svg lucideLock [size]="18"></svg>
+                            </span>
+                            <input
+                                id="password"
+                                [type]="mostrarPassword() ? 'text' : 'password'"
+                                formControlName="password"
+                                autocomplete="current-password"
+                                placeholder="Ingresa tu contraseña"
+                                class="con-toggle"
+                            />
+                            <button
+                                type="button"
+                                class="btn-toggle-pass"
+                                (click)="toggleMostrarPassword()"
+                                [attr.aria-label]="mostrarPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+                            >
+                                @if (mostrarPassword()) {
+                                    <svg lucideEyeOff [size]="18" aria-hidden="true"></svg>
+                                } @else {
+                                    <svg lucideEye [size]="18" aria-hidden="true"></svg>
+                                }
+                            </button>
+                        </div>
+                        @if (invalido('password')) {
+                            <small class="error">La contraseña es obligatoria.</small>
+                        }
+                    </div>
+
+                    <button type="submit" class="btn-submit" [disabled]="cargando()">
+                        <span>{{ cargando() ? 'Iniciando sesión...' : 'Iniciar sesión' }}</span>
+                        @if (!cargando()) {
+                            <svg lucideArrowRight [size]="18" aria-hidden="true"></svg>
+                        }
+                    </button>
+                </form>
+
+                <p class="enlace-alternativo">
+                    ¿Aún no tienes cuenta?
+                    <a routerLink="/registro">Crear cuenta gratis</a>
+                </p>
+            } @else {
+                <div class="paso-mfa-contenedor">
+                    <div class="mfa-icono-wrap" aria-hidden="true">
+                        <svg lucideShieldCheck [size]="32" [strokeWidth]="1.75"></svg>
+                    </div>
+                    <header class="auth-titulo-bloque mfa-cabecera">
+                        <h1>Verificación en dos pasos</h1>
+                        <p class="intro">
+                            @if (nombreUsuarioMfa()) {
+                                <span>Hola, <strong>{{ nombreUsuarioMfa() }}</strong>. </span>
+                            }
+                            Ingresa el código temporal de 6 dígitos de tu aplicación autenticadora o tu código de recuperación de emergencia.
+                        </p>
+                    </header>
+
+                    @if (errorServidor()) {
+                        <div class="alerta alerta-error" role="alert">
+                            <svg lucideCircleExclamationPoint [size]="18" aria-hidden="true"></svg>
+                            <span>{{ errorServidor() }}</span>
+                        </div>
+                    }
+                    @if (infoMfa()) {
+                        <div class="alerta alerta-info" role="status">
+                            <svg lucideShieldCheck [size]="18" aria-hidden="true"></svg>
+                            <span>{{ infoMfa() }}</span>
+                        </div>
+                    }
+
+                    <form [formGroup]="formMfa" (ngSubmit)="verificarMfa()" novalidate class="auth-form">
+                        <div class="campo">
+                            <label for="codigoMfa">Código de verificación o de recuperación</label>
+                            <div class="input-con-icono">
+                                <span class="input-icono-izq" aria-hidden="true">
+                                    <svg lucideShieldCheck [size]="18"></svg>
+                                </span>
+                                <input
+                                    id="codigoMfa"
+                                    type="text"
+                                    formControlName="codigo"
+                                    autocomplete="one-time-code"
+                                    placeholder="Ej. 123456 o XXXX-XXXX-XXXX-XXXX"
+                                    class="input-codigo"
+                                    autofocus
+                                />
+                            </div>
+                            @if (invalidoMfa('codigo')) {
+                                <small class="error">Ingresa el código de 6 dígitos o tu código de recuperación.</small>
+                            }
+                        </div>
+
+                        <button type="submit" class="btn-submit" [disabled]="cargando()">
+                            <span>{{ cargando() ? 'Verificando...' : 'Confirmar acceso' }}</span>
+                            @if (!cargando()) {
+                                <svg lucideArrowRight [size]="18" aria-hidden="true"></svg>
+                            }
+                        </button>
+
+                        <button
+                            type="button"
+                            class="btn-cancelar"
+                            (click)="volverALogin()"
+                            [disabled]="cargando()"
+                        >
+                            <svg lucideArrowLeft [size]="16" aria-hidden="true"></svg>
+                            <span>Volver a ingresar credenciales</span>
+                        </button>
+                    </form>
+                </div>
+            }
+        </div>
+    </main>
+
+    <!-- Columna Derecha: Panel visual inmersivo -->
+    <aside class="auth-visual" aria-label="Testimonio y beneficios de Impulsa Ipiales">
+        <div class="auth-visual-contenido">
+            <div class="visual-badges">
+                <span class="visual-badge">
+                    <svg lucideShieldCheck [size]="15" aria-hidden="true"></svg>
+                    <span>Datos protegidos</span>
+                </span>
+                <span class="visual-badge">
+                    <svg lucideLock [size]="15" aria-hidden="true"></svg>
+                    <span>Acceso seguro</span>
+                </span>
+                <span class="visual-badge">
+                    <svg lucideCircleCheck [size]="15" aria-hidden="true"></svg>
+                    <span>Vitrina local</span>
+                </span>
+            </div>
+
+            <div class="visual-pie">
+                <p class="visual-lema">
+                    Conectamos los negocios de Ipiales con quienes buscan productos y servicios de calidad en nuestra ciudad.
+                </p>
+
+                <blockquote class="testimonio-card">
+                    <p class="testimonio-cita">
+                        “Desde que organicé mi negocio en Impulsa Ipiales, mis clientes me encuentran más fácil.”
+                    </p>
+                    <footer class="testimonio-autor">
+                        <span class="autor-avatar" aria-hidden="true">CR</span>
+                        <div>
+                            <strong>Carmen Rosero</strong>
+                            <span>Café La Frontera · Ipiales</span>
+                        </div>
+                    </footer>
+                </blockquote>
+            </div>
+        </div>
+    </aside>
+</div>

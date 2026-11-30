@@ -1,0 +1,177 @@
+<!-- Botón flotante discreto (solo visible cuando hay ítems en la lista) -->
+@if (consultaService.totalItems() > 0 && !consultaService.drawerAbierto()) {
+  <button
+    type="button"
+    class="fab-consulta"
+    (click)="consultaService.abrirDrawer()"
+    aria-label="Abrir lista de consulta por WhatsApp"
+  >
+    <svg lucideMessageCircle [size]="19" aria-hidden="true"></svg>
+    <span>Lista de consulta ({{ consultaService.totalItems() }})</span>
+  </button>
+}
+
+<!-- Drawer lateral de consulta por WhatsApp -->
+@if (consultaService.drawerAbierto()) {
+  <div
+    class="drawer-backdrop"
+    (click)="consultaService.cerrarDrawer()"
+    role="presentation"
+  >
+    <aside
+      class="drawer-panel"
+      (click)="$event.stopPropagation()"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="drawer-consulta-titulo"
+    >
+      <header class="drawer-head">
+        <div class="drawer-title-group">
+          <span class="drawer-ico" aria-hidden="true">
+            <svg lucideShoppingBag [size]="18"></svg>
+          </span>
+          <div>
+            <h2 id="drawer-consulta-titulo">Lista de consulta</h2>
+            <p>{{ consultaService.totalItems() }} {{ consultaService.totalItems() === 1 ? 'ítem seleccionado' : 'ítems seleccionados' }}</p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="btn-close-drawer"
+          (click)="consultaService.cerrarDrawer()"
+          aria-label="Cerrar lista de consulta"
+        >
+          <svg lucideX [size]="19" aria-hidden="true"></svg>
+        </button>
+      </header>
+
+      <div class="drawer-body">
+        @if (consultaService.itemsAgrupadosPorNegocio().length === 0) {
+          <div class="drawer-empty">
+            <div class="empty-ico" aria-hidden="true">
+              <svg lucideMessageCircle [size]="28"></svg>
+            </div>
+            <h3>Tu lista está vacía</h3>
+            <p>Agrega productos o servicios que te interesen para consultar directamente por WhatsApp con cada emprendimiento.</p>
+          </div>
+        } @else {
+          @for (grupo of consultaService.itemsAgrupadosPorNegocio(); track grupo.id_emprendimiento) {
+            <section class="biz-group">
+              <div class="biz-group-head">
+                <a
+                  [routerLink]="['/catalogo', grupo.id_emprendimiento]"
+                  class="biz-group-name"
+                  (click)="consultaService.cerrarDrawer()"
+                >
+                  <svg lucideStore [size]="15" aria-hidden="true"></svg>
+                  <span>{{ grupo.nombre_emprendimiento }}</span>
+                </a>
+                <span class="biz-group-count">
+                  {{ grupo.totalUnidades }} {{ grupo.totalUnidades === 1 ? 'u.' : 'u.' }}
+                </span>
+              </div>
+
+              <div class="biz-items">
+                @for (item of grupo.items; track item.id_producto) {
+                  <div class="item-row">
+                    <a
+                      [routerLink]="['/catalogo/producto', item.id_producto]"
+                      class="item-thumb"
+                      (click)="consultaService.cerrarDrawer()"
+                    >
+                      <app-imagen-negocio
+                        [url]="item.imagen_url"
+                        [alt]="item.nombre"
+                        [tipo]="item.tipo"
+                        [iconSize]="20"
+                      />
+                    </a>
+
+                    <div class="item-info">
+                      <a
+                        [routerLink]="['/catalogo/producto', item.id_producto]"
+                        class="item-name"
+                        (click)="consultaService.cerrarDrawer()"
+                      >
+                        {{ item.nombre }}
+                      </a>
+                      <span class="item-price">{{ consultaService.formatearPrecio(item.precio) }}</span>
+
+                      <div class="item-controls">
+                        <div class="qty-stepper" aria-label="Ajustar cantidad">
+                          <button
+                            type="button"
+                            class="qty-btn"
+                            (click)="consultaService.ajustarCantidad(item.id_producto, -1)"
+                            aria-label="Disminuir cantidad"
+                          >
+                            <svg lucideMinus [size]="13" aria-hidden="true"></svg>
+                          </button>
+                          <span class="qty-val">{{ item.cantidad }}</span>
+                          <button
+                            type="button"
+                            class="qty-btn"
+                            (click)="consultaService.ajustarCantidad(item.id_producto, 1)"
+                            aria-label="Aumentar cantidad"
+                          >
+                            <svg lucidePlus [size]="13" aria-hidden="true"></svg>
+                          </button>
+                        </div>
+
+                        <button
+                          type="button"
+                          class="btn-del-item"
+                          (click)="consultaService.eliminarItem(item.id_producto)"
+                          title="Quitar de la lista"
+                          aria-label="Quitar de la lista"
+                        >
+                          <svg lucideTrash [size]="14" aria-hidden="true"></svg>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                }
+              </div>
+
+              @if (grupo.urlWhatsApp) {
+                <a
+                  class="btn-wa-group"
+                  [href]="grupo.urlWhatsApp"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <svg lucideMessageCircle [size]="16" aria-hidden="true"></svg>
+                  <span>Enviar consulta por WhatsApp</span>
+                  <svg lucideArrowUpRight [size]="14" aria-hidden="true"></svg>
+                </a>
+              } @else {
+                <a
+                  class="btn-wa-fallback"
+                  [routerLink]="['/catalogo', grupo.id_emprendimiento]"
+                  (click)="consultaService.cerrarDrawer()"
+                >
+                  Ver otros medios de contacto del negocio
+                </a>
+              }
+            </section>
+          }
+        }
+      </div>
+
+      @if (consultaService.totalItems() > 0) {
+        <footer class="drawer-foot">
+          <button
+            type="button"
+            class="btn-vaciar"
+            (click)="consultaService.vaciarLista()"
+          >
+            <svg lucideTrash [size]="14" aria-hidden="true"></svg>
+            <span>Vaciar lista</span>
+          </button>
+          <span class="foot-note">Consulta directa · Sin pagos en línea</span>
+        </footer>
+      }
+    </aside>
+  </div>
+}

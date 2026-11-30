@@ -1,0 +1,599 @@
+<div class="mod-container" [class.mod-embebido]="embebido()">
+    @if (!embebido()) {
+    <header class="mod-header">
+        <div>
+            <h1>Bandeja de Moderación Administrativa</h1>
+            <p class="mod-subtitulo">
+                Supervisión de reportes, aprobación de perfiles comerciales, moderación de publicaciones y registro de auditoría.
+            </p>
+        </div>
+        <div class="mod-header-acciones">
+            <a routerLink="/panel" class="btn-volver">Ir a Mi Panel</a>
+            <button type="button" class="btn-recargar" (click)="recargarTodo()" [disabled]="cargando() || procesandoAccion()">
+                <svg lucideRefreshCw [size]="16" aria-hidden="true"></svg>
+                <span>Actualizar datos</span>
+            </button>
+        </div>
+    </header>
+    } @else {
+    <div class="mod-header-embebido">
+        <div>
+            <h2>Bandeja de Moderación</h2>
+            <p class="mod-subtitulo">
+                Supervisión de reportes, aprobación de perfiles comerciales, moderación de publicaciones y auditoría.
+            </p>
+        </div>
+        <button type="button" class="btn-recargar" (click)="recargarTodo()" [disabled]="cargando() || procesandoAccion()">
+            <svg lucideRefreshCw [size]="16" aria-hidden="true"></svg>
+            <span>Actualizar datos</span>
+        </button>
+    </div>
+    }
+
+    <!-- Resumen rápido -->
+    <section class="resumen-grid" aria-label="Resumen de pendientes">
+        <div class="resumen-card" (click)="cambiarPestana('reportes')">
+            <span class="resumen-etiqueta">Reportes activos (Pendientes / En revisión)</span>
+            <strong class="resumen-valor">{{ resumen().reportesActivos }}</strong>
+            <small class="resumen-detalle">
+                {{ resumen().reportesPendientes }} pendientes · {{ resumen().reportesEnRevision }} en revisión
+            </small>
+        </div>
+
+        <div class="resumen-card" (click)="cambiarPestana('emprendimientos')">
+            <span class="resumen-etiqueta">Emprendimientos pendientes de revisión</span>
+            <strong class="resumen-valor">{{ resumen().emprendimientosPendientes }}</strong>
+            <small class="resumen-detalle">Perfiles comerciales por validar</small>
+        </div>
+
+        <div class="resumen-card" (click)="cambiarPestana('publicaciones')">
+            <span class="resumen-etiqueta">Publicaciones pendientes de revisión</span>
+            <strong class="resumen-valor">{{ resumen().publicacionesPendientes }}</strong>
+            <small class="resumen-detalle">Productos y servicios por revisar</small>
+        </div>
+    </section>
+
+    @if (mensajeExito()) {
+        <div class="alerta alerta-exito" role="status">{{ mensajeExito() }}</div>
+    }
+    @if (mensajeError()) {
+        <div class="alerta alerta-error" role="alert">{{ mensajeError() }}</div>
+    }
+
+    <!-- Navegación por pestañas -->
+    <nav class="tabs-bar" aria-label="Secciones de moderación">
+        <button
+            type="button"
+            class="tab-btn"
+            [class.activo]="pestanaActiva() === 'reportes'"
+            (click)="cambiarPestana('reportes')"
+        >
+            <svg lucideFlag [size]="16" aria-hidden="true"></svg>
+            <span>Reportes ({{ resumen().reportesPendientes }})</span>
+        </button>
+        <button
+            type="button"
+            class="tab-btn"
+            [class.activo]="pestanaActiva() === 'emprendimientos'"
+            (click)="cambiarPestana('emprendimientos')"
+        >
+            <svg lucideStore [size]="16" aria-hidden="true"></svg>
+            <span>Emprendimientos ({{ resumen().emprendimientosPendientes }})</span>
+        </button>
+        <button
+            type="button"
+            class="tab-btn"
+            [class.activo]="pestanaActiva() === 'publicaciones'"
+            (click)="cambiarPestana('publicaciones')"
+        >
+            <svg lucidePackage [size]="16" aria-hidden="true"></svg>
+            <span>Publicaciones ({{ resumen().publicacionesPendientes }})</span>
+        </button>
+        <button
+            type="button"
+            class="tab-btn"
+            [class.activo]="pestanaActiva() === 'historial'"
+            (click)="cambiarPestana('historial')"
+        >
+            <svg lucideClock [size]="16" aria-hidden="true"></svg>
+            <span>Historial de auditoría</span>
+        </button>
+    </nav>
+
+    <!-- SECCIÓN 1: REPORTES -->
+    @if (pestanaActiva() === 'reportes') {
+        <section class="panel-seccion">
+            <div class="barra-filtros">
+                <h3>Bandeja de Reportes</h3>
+                <div class="filtro-control">
+                    <label for="filtroReportesSelect">Filtrar por estado:</label>
+                    <select
+                        id="filtroReportesSelect"
+                        [ngModel]="filtroReportes()"
+                        (ngModelChange)="actualizarFiltroReportes($event)"
+                    >
+                        <option value="pendiente">Pendientes</option>
+                        <option value="en_revision">En revisión</option>
+                        <option value="resuelto">Resueltos</option>
+                        <option value="descartado">Descartados</option>
+                        <option value="">Todos los estados</option>
+                    </select>
+                </div>
+            </div>
+
+            @if (cargando()) {
+                <p class="estado-vacio">Cargando reportes...</p>
+            } @else if (reportes().length === 0) {
+                <p class="estado-vacio">No se encontraron reportes con el estado seleccionado.</p>
+            } @else {
+                <div class="lista-tarjetas">
+                    @for (rep of reportes(); track rep.id_reporte) {
+                        <article class="item-card">
+                            <div class="item-encabezado">
+                                <div>
+                                    <span class="badge-id">Reporte #{{ rep.id_reporte }}</span>
+                                    <h4>{{ formatearMotivo(rep.motivo) }}</h4>
+                                </div>
+                                <span class="badge-estado" [attr.data-estado]="rep.estado">
+                                    {{ formatearEstado(rep.estado) }}
+                                </span>
+                            </div>
+
+                            <p class="item-descripcion">
+                                {{ rep.descripcion || 'Sin descripción adicional suministrada.' }}
+                            </p>
+
+                            <div class="item-metadatos">
+                                <div>
+                                    <strong>Elemento reportado:</strong>
+                                    {{ rep.tipo_objetivo === 'emprendimiento' ? 'Emprendimiento' : 'Publicación (' + (rep.objetivo?.subtipo || 'oferta') + ')' }}
+                                    — <em>{{ rep.objetivo?.nombre || ('ID #' + rep.id_objetivo) }}</em>
+                                </div>
+                                <div>
+                                    <strong>Negocio asociado:</strong> {{ rep.objetivo?.emprendimiento || 'No especificado' }}
+                                </div>
+                                <div>
+                                    <strong>Estado actual del contenido:</strong>
+                                    <span class="badge-estado" [attr.data-estado]="rep.objetivo?.estado">
+                                        {{ formatearEstado(rep.objetivo?.estado || 'desconocido') }}
+                                    </span>
+                                </div>
+                                <div>
+                                    <strong>Fecha de reporte:</strong> {{ rep.fecha_creacion | date:'short' }}
+                                </div>
+                            </div>
+
+                            @if (rep.notas_resolucion) {
+                                <div class="notas-previas">
+                                    <strong>Notas administrativas:</strong> {{ rep.notas_resolucion }}
+                                </div>
+                            }
+
+                            <div class="auditoria-box">
+                                <label [for]="'nota_rep_' + rep.id_reporte">
+                                    Motivo / Detalle de auditoría o notas de resolución:
+                                </label>
+                                <input
+                                    [id]="'nota_rep_' + rep.id_reporte"
+                                    type="text"
+                                    class="input-auditoria"
+                                    placeholder="Escriba la justificación administrativa para el registro de auditoría..."
+                                    [ngModel]="obtenerDetalle('rep_' + rep.id_reporte)"
+                                    (ngModelChange)="establecerDetalle('rep_' + rep.id_reporte, $event)"
+                                />
+
+                                <div class="acciones-grupos">
+                                    @if (rep.objetivo?.estado === 'publicado' || rep.objetivo?.estado === 'oculto' || rep.objetivo?.estado === 'rechazado') {
+                                        <div class="accion-grupo">
+                                            <span class="accion-etiqueta">Acción sobre el contenido reportado:</span>
+                                            <div class="acciones-fila">
+                                                @if (rep.objetivo?.estado === 'publicado') {
+                                                    <button
+                                                        type="button"
+                                                        class="btn-accion btn-advertencia"
+                                                        [disabled]="procesandoAccion()"
+                                                        title="Oculta temporalmente el contenido del catálogo público y marca este reporte como resuelto"
+                                                        (click)="ejecutarAccionDesdeReporte(rep, 'ocultar')"
+                                                    >
+                                                        <svg lucideEyeOff [size]="15" aria-hidden="true"></svg>
+                                                        <span>Ocultar preventivamente</span>
+                                                    </button>
+                                                    @if (rep.tipo_objetivo === 'producto') {
+                                                        <button
+                                                            type="button"
+                                                            class="btn-accion btn-peligro"
+                                                            [disabled]="procesandoAccion()"
+                                                            title="Retira definitivamente la publicación del catálogo público y cierra este reporte"
+                                                            (click)="ejecutarAccionDesdeReporte(rep, 'retirar')"
+                                                        >
+                                                            <svg lucideTrash [size]="15" aria-hidden="true"></svg>
+                                                            <span>Retirar definitivamente</span>
+                                                        </button>
+                                                    }
+                                                } @else if (rep.objetivo?.estado === 'oculto' || rep.objetivo?.estado === 'rechazado') {
+                                                    <button
+                                                        type="button"
+                                                        class="btn-accion btn-info"
+                                                        [disabled]="procesandoAccion()"
+                                                        title="Restablece el contenido al catálogo público tras comprobar que no hubo infracción"
+                                                        (click)="ejecutarAccionDesdeReporte(rep, 'restablecer')"
+                                                    >
+                                                        <svg lucideRotateCcw [size]="15" aria-hidden="true"></svg>
+                                                        <span>Restablecer al catálogo</span>
+                                                    </button>
+                                                }
+                                            </div>
+                                        </div>
+                                    }
+
+                                    <div class="accion-grupo accion-grupo-sancion">
+                                        <span class="accion-etiqueta">Estado del ticket de reporte:</span>
+                                        <div class="acciones-fila">
+                                            @if (rep.estado === 'pendiente') {
+                                                <button
+                                                    type="button"
+                                                    class="btn-accion btn-info"
+                                                    [disabled]="procesandoAccion()"
+                                                    title="Marca el reporte como en revisión administrativa sin modificar aún el contenido"
+                                                    (click)="cambiarEstadoReporte(rep, 'en_revision')"
+                                                >
+                                                    <svg lucideClock [size]="15" aria-hidden="true"></svg>
+                                                    <span>Marcar en revisión</span>
+                                                </button>
+                                            }
+                                            @if (rep.estado !== 'resuelto') {
+                                                <button
+                                                    type="button"
+                                                    class="btn-accion btn-exito"
+                                                    [disabled]="procesandoAccion()"
+                                                    title="Cierra el reporte como atendido"
+                                                    (click)="cambiarEstadoReporte(rep, 'resuelto')"
+                                                >
+                                                    <svg lucideCheck [size]="15" aria-hidden="true"></svg>
+                                                    <span>Resolver reporte</span>
+                                                </button>
+                                            }
+                                            @if (rep.estado !== 'descartado') {
+                                                <button
+                                                    type="button"
+                                                    class="btn-accion btn-neutro"
+                                                    [disabled]="procesandoAccion()"
+                                                    title="Cierra el reporte como improcedente"
+                                                    (click)="cambiarEstadoReporte(rep, 'descartado')"
+                                                >
+                                                    <svg lucideBan [size]="15" aria-hidden="true"></svg>
+                                                    <span>Descartar reporte</span>
+                                                </button>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </article>
+                    }
+                </div>
+            }
+        </section>
+    }
+
+    <!-- SECCIÓN 2: EMPRENDIMIENTOS POR MODERAR -->
+    @if (pestanaActiva() === 'emprendimientos') {
+        <section class="panel-seccion">
+            <div class="barra-filtros">
+                <h3>Moderación de Emprendimientos</h3>
+                <div class="filtro-control">
+                    <label for="filtroEmpSelect">Filtrar por estado:</label>
+                    <select
+                        id="filtroEmpSelect"
+                        [ngModel]="filtroEmprendimientos()"
+                        (ngModelChange)="actualizarFiltroEmprendimientos($event)"
+                    >
+                        <option value="pendiente_revision">Pendientes de revisión</option>
+                        <option value="publicado">Publicados</option>
+                        <option value="rechazado">Rechazados</option>
+                        <option value="oculto">Ocultos</option>
+                        <option value="">Todos los estados</option>
+                    </select>
+                </div>
+            </div>
+
+            @if (cargando()) {
+                <p class="estado-vacio">Cargando emprendimientos...</p>
+            } @else if (emprendimientos().length === 0) {
+                <p class="estado-vacio">No hay emprendimientos con el filtro seleccionado.</p>
+            } @else {
+                <div class="lista-tarjetas">
+                    @for (emp of emprendimientos(); track emp.id_emprendimiento) {
+                        <article class="item-card">
+                            <div class="item-encabezado">
+                                <div>
+                                    <span class="badge-id">ID #{{ emp.id_emprendimiento }} · {{ emp.categoria }}</span>
+                                    <h4>{{ emp.nombre }}</h4>
+                                </div>
+                                <span class="badge-estado" [attr.data-estado]="emp.estado">
+                                    {{ formatearEstado(emp.estado) }}
+                                </span>
+                            </div>
+
+                            <div class="item-imagen">
+                                <app-imagen-negocio [url]="emp.imagen_url" [alt]="emp.nombre" tipo="negocio" [iconSize]="36" />
+                            </div>
+
+                            <p class="item-descripcion">
+                                {{ emp.descripcion || 'Sin descripción registrada.' }}
+                            </p>
+
+                            <div class="item-metadatos">
+                                <div>
+                                    <strong>Propietario:</strong> {{ emp.propietario_nombre }} ({{ emp.propietario_correo }})
+                                </div>
+                                <div>
+                                    <strong>Contacto / Dirección:</strong>
+                                    {{ emp.telefono || 'Sin teléfono' }} · {{ emp.direccion || 'Sin dirección' }}
+                                </div>
+                                <div>
+                                    <strong>Fecha de creación:</strong> {{ emp.fecha_creacion | date:'short' }}
+                                </div>
+                            </div>
+
+                            <div class="auditoria-box">
+                                <label [for]="'nota_emp_' + emp.id_emprendimiento">
+                                    Motivo / Detalle de auditoría:
+                                </label>
+                                <input
+                                    [id]="'nota_emp_' + emp.id_emprendimiento"
+                                    type="text"
+                                    class="input-auditoria"
+                                    placeholder="Detalle opcional para el historial de moderación..."
+                                    [ngModel]="obtenerDetalle('emp_' + emp.id_emprendimiento)"
+                                    (ngModelChange)="establecerDetalle('emp_' + emp.id_emprendimiento, $event)"
+                                />
+
+                                <div class="acciones-fila">
+                                    @if (emp.estado === 'pendiente_revision') {
+                                        <button
+                                            type="button"
+                                            class="btn-accion btn-exito"
+                                            [disabled]="procesandoAccion()"
+                                            title="Aprueba el perfil del emprendimiento para hacerlo visible en el catálogo público"
+                                            (click)="moderarEmprendimiento(emp, 'aprobar')"
+                                        >
+                                            <svg lucideCheck [size]="15" aria-hidden="true"></svg>
+                                            <span>Aprobar</span>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            class="btn-accion btn-peligro"
+                                            [disabled]="procesandoAccion()"
+                                            title="Rechaza la solicitud de publicación del emprendimiento con el detalle indicado"
+                                            (click)="moderarEmprendimiento(emp, 'rechazar')"
+                                        >
+                                            <svg lucideBan [size]="15" aria-hidden="true"></svg>
+                                            <span>Rechazar</span>
+                                        </button>
+                                    } @else if (emp.estado === 'publicado') {
+                                        <button
+                                            type="button"
+                                            class="btn-accion btn-advertencia"
+                                            [disabled]="procesandoAccion()"
+                                            title="Oculta temporalmente el emprendimiento del catálogo público"
+                                            (click)="moderarEmprendimiento(emp, 'ocultar')"
+                                        >
+                                            <svg lucideEyeOff [size]="15" aria-hidden="true"></svg>
+                                            <span>Ocultar</span>
+                                        </button>
+                                    } @else if (emp.estado === 'oculto' || emp.estado === 'rechazado') {
+                                        <button
+                                            type="button"
+                                            class="btn-accion btn-info"
+                                            [disabled]="procesandoAccion()"
+                                            title="Restablece el emprendimiento a estado publicado en el catálogo"
+                                            (click)="moderarEmprendimiento(emp, 'restablecer')"
+                                        >
+                                            <svg lucideRotateCcw [size]="15" aria-hidden="true"></svg>
+                                            <span>Restablecer</span>
+                                        </button>
+                                    }
+                                </div>
+                            </div>
+                        </article>
+                    }
+                </div>
+            }
+        </section>
+    }
+
+    <!-- SECCIÓN 3: PUBLICACIONES (PRODUCTOS Y SERVICIOS) POR MODERAR -->
+    @if (pestanaActiva() === 'publicaciones') {
+        <section class="panel-seccion">
+            <div class="barra-filtros">
+                <h3>Moderación de Publicaciones (Productos y Servicios)</h3>
+                <div class="filtro-control">
+                    <label for="filtroPubSelect">Filtrar por estado:</label>
+                    <select
+                        id="filtroPubSelect"
+                        [ngModel]="filtroPublicaciones()"
+                        (ngModelChange)="actualizarFiltroPublicaciones($event)"
+                    >
+                        <option value="pendiente_revision">Pendientes de revisión</option>
+                        <option value="publicado">Publicados</option>
+                        <option value="rechazado">Rechazados</option>
+                        <option value="oculto">Ocultos</option>
+                        <option value="retirado">Retirados</option>
+                        <option value="">Todos los estados</option>
+                    </select>
+                </div>
+            </div>
+
+            @if (cargando()) {
+                <p class="estado-vacio">Cargando publicaciones...</p>
+            } @else if (publicaciones().length === 0) {
+                <p class="estado-vacio">No hay publicaciones con el filtro seleccionado.</p>
+            } @else {
+                <div class="lista-tarjetas">
+                    @for (pub of publicaciones(); track pub.id_producto) {
+                        <article class="item-card">
+                            <div class="item-encabezado">
+                                <div>
+                                    <span class="badge-id">
+                                        ID #{{ pub.id_producto }} · {{ pub.tipo === 'servicio' ? 'Servicio' : 'Producto' }} · {{ pub.categoria }}
+                                    </span>
+                                    <h4>{{ pub.nombre }}</h4>
+                                </div>
+                                <span class="badge-estado" [attr.data-estado]="pub.estado">
+                                    {{ formatearEstado(pub.estado) }}
+                                </span>
+                            </div>
+
+                            <div class="item-imagen">
+                                <app-imagen-negocio [url]="pub.imagen_url" [alt]="pub.nombre" [tipo]="pub.tipo" [iconSize]="36" />
+                            </div>
+
+                            <p class="item-descripcion">
+                                {{ pub.descripcion || 'Sin descripción registrada.' }}
+                            </p>
+
+                            <div class="item-metadatos">
+                                <div>
+                                    <strong>Emprendimiento:</strong> {{ pub.emprendimiento_nombre }}
+                                </div>
+                                <div>
+                                    <strong>Precio:</strong>
+                                    {{ pub.precio !== null ? ('$' + (pub.precio | number:'1.0-2')) : 'A convenir' }}
+                                </div>
+                                <div>
+                                    <strong>Fecha de creación:</strong> {{ pub.fecha_creacion | date:'short' }}
+                                </div>
+                            </div>
+
+                            <div class="auditoria-box">
+                                <label [for]="'nota_pub_' + pub.id_producto">
+                                    Motivo / Detalle de auditoría:
+                                </label>
+                                <input
+                                    [id]="'nota_pub_' + pub.id_producto"
+                                    type="text"
+                                    class="input-auditoria"
+                                    placeholder="Escriba el motivo de aprobación, rechazo, ocultamiento o retiro..."
+                                    [ngModel]="obtenerDetalle('pub_' + pub.id_producto)"
+                                    (ngModelChange)="establecerDetalle('pub_' + pub.id_producto, $event)"
+                                />
+
+                                <div class="acciones-fila">
+                                    @if (pub.estado === 'pendiente_revision') {
+                                        <button
+                                            type="button"
+                                            class="btn-accion btn-exito"
+                                            [disabled]="procesandoAccion()"
+                                            title="Aprueba la publicación para mostrarla en el catálogo público"
+                                            (click)="moderarPublicacion(pub, 'aprobar')"
+                                        >
+                                            <svg lucideCheck [size]="15" aria-hidden="true"></svg>
+                                            <span>Aprobar</span>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            class="btn-accion btn-peligro"
+                                            [disabled]="procesandoAccion()"
+                                            title="Rechaza la publicación con la justificación registrada"
+                                            (click)="moderarPublicacion(pub, 'rechazar')"
+                                        >
+                                            <svg lucideBan [size]="15" aria-hidden="true"></svg>
+                                            <span>Rechazar</span>
+                                        </button>
+                                    } @else if (pub.estado === 'publicado') {
+                                        <button
+                                            type="button"
+                                            class="btn-accion btn-advertencia"
+                                            [disabled]="procesandoAccion()"
+                                            title="Oculta temporalmente la publicación del catálogo público"
+                                            (click)="moderarPublicacion(pub, 'ocultar')"
+                                        >
+                                            <svg lucideEyeOff [size]="15" aria-hidden="true"></svg>
+                                            <span>Ocultar</span>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            class="btn-accion btn-neutro"
+                                            [disabled]="procesandoAccion()"
+                                            title="Retira la publicación del catálogo de forma definitiva"
+                                            (click)="moderarPublicacion(pub, 'retirar')"
+                                        >
+                                            <svg lucideTrash [size]="15" aria-hidden="true"></svg>
+                                            <span>Retirar</span>
+                                        </button>
+                                    } @else if (pub.estado === 'oculto' || pub.estado === 'rechazado') {
+                                        <button
+                                            type="button"
+                                            class="btn-accion btn-info"
+                                            [disabled]="procesandoAccion()"
+                                            title="Restablece la publicación a estado publicado en el catálogo"
+                                            (click)="moderarPublicacion(pub, 'restablecer')"
+                                        >
+                                            <svg lucideRotateCcw [size]="15" aria-hidden="true"></svg>
+                                            <span>Restablecer</span>
+                                        </button>
+                                    } @else if (pub.estado === 'retirado') {
+                                        <p class="estado-retirado-info">Publicación retirada</p>
+                                    }
+                                </div>
+                            </div>
+                        </article>
+                    }
+                </div>
+            }
+        </section>
+    }
+
+    <!-- SECCIÓN 4: HISTORIAL DE AUDITORÍA -->
+    @if (pestanaActiva() === 'historial') {
+        <section class="panel-seccion">
+            <div class="barra-filtros">
+                <h3>Historial de Acciones de Moderación (Auditoría)</h3>
+            </div>
+
+            @if (cargando()) {
+                <p class="estado-vacio">Cargando historial de auditoría...</p>
+            } @else if (historial().length === 0) {
+                <p class="estado-vacio">Aún no se han registrado acciones de moderación en el sistema.</p>
+            } @else {
+                <div class="tabla-contenedor">
+                    <table class="tabla-historial">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Fecha y hora</th>
+                                <th>Administrador</th>
+                                <th>Tipo</th>
+                                <th>Elemento afectado</th>
+                                <th>Acción</th>
+                                <th>Reporte</th>
+                                <th>Detalle / Justificación</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (item of historial(); track item.id_accion) {
+                                <tr>
+                                    <td>#{{ item.id_accion }}</td>
+                                    <td>{{ item.fecha_accion | date:'short' }}</td>
+                                    <td>{{ item.administrador_nombre }}</td>
+                                    <td>{{ item.tipo_elemento === 'emprendimiento' ? 'Emprendimiento' : 'Publicación' }}</td>
+                                    <td>
+                                        <strong>{{ item.nombre_objetivo || ('ID #' + item.id_objetivo) }}</strong>
+                                    </td>
+                                    <td>
+                                        <span class="badge-accion" [attr.data-accion]="item.accion">
+                                            {{ item.accion | uppercase }}
+                                        </span>
+                                    </td>
+                                    <td>{{ item.id_reporte ? ('#' + item.id_reporte) : '—' }}</td>
+                                    <td>{{ item.detalle || 'Sin detalle adicional' }}</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+    }
+</div>

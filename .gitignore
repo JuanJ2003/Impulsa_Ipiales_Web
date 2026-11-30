@@ -1,0 +1,30 @@
+# Dependencias
+node_modules/
+**/node_modules/
+
+# Secretos y configuración local
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Artefactos de Angular / Node
+client/dist/
+client/.angular/
+client/coverage/
+server/coverage/
+*.log
+npm-debug.log*
+
+# Sistema operativo / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+
+# Imagenes subidas por usuarios (se conserva solo .gitkeep)
+server/uploads/*
+!server/uploads/.gitkeep

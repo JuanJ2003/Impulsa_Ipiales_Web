@@ -1,0 +1,1243 @@
+<div class="dash" [class.sb-open]="sidebarAbierto()">
+    @if (sidebarAbierto()) {
+    <div class="sb-backdrop" (click)="cerrarSidebar()" aria-hidden="true"></div>
+    }
+
+    <aside class="sb" aria-label="Menú principal del panel">
+        <div class="sb-top">
+            <a routerLink="/" class="sb-brand" (click)="cerrarSidebar()">
+                <span class="sb-logo" aria-hidden="true">
+                    <svg lucideSprout [size]="20" [strokeWidth]="2"></svg>
+                </span>
+                <span class="sb-brand-txt">
+                    <strong>Impulsa Ipiales</strong>
+                    <small>{{ usuario()?.rol === 'administrador' ? 'Supervisión local' : 'Emprendedores locales' }}</small>
+                </span>
+            </a>
+
+            <button type="button" class="sb-close" (click)="cerrarSidebar()" aria-label="Cerrar menú lateral">
+                <svg lucideX [size]="20" aria-hidden="true"></svg>
+            </button>
+        </div>
+
+        @if (usuario()) {
+        <div class="sb-user">
+            <div class="sb-avatar" aria-hidden="true">{{ inicialesUsuario() }}</div>
+            <div class="sb-user-meta">
+                <strong class="sb-user-name">{{ usuario()?.nombre }}</strong>
+                <span class="sb-role">{{ usuario()?.rol === 'administrador' ? 'Administrador' : 'Emprendedor activo' }}</span>
+            </div>
+        </div>
+        }
+
+        <nav class="sb-nav" aria-label="Navegación interna del panel">
+            @if (usuario()?.rol === 'administrador') {
+            <button type="button" class="sb-item" [class.active]="pestanaActiva() === 'resumen'"
+                (click)="cambiarPestana('resumen')">
+                <svg lucideLayoutDashboard [size]="18" aria-hidden="true"></svg>
+                <span>Resumen de Supervisión</span>
+            </button>
+            <button type="button" class="sb-item" [class.active]="pestanaActiva() === 'moderacion'"
+                (click)="cambiarPestana('moderacion')">
+                <svg lucideClipboardCheck [size]="18" aria-hidden="true"></svg>
+                <span>Bandeja de Moderación</span>
+                @if (resumenModeracion()?.reportesPendientes; as repPend) {
+                <span class="sb-badge" aria-label="Reportes pendientes">{{ repPend }}</span>
+                }
+            </button>
+            <button type="button" class="sb-item" [class.active]="pestanaActiva() === 'seguridad'"
+                (click)="cambiarPestana('seguridad')">
+                <svg lucideShieldCheck [size]="18" aria-hidden="true"></svg>
+                <span>Seguridad y Cuenta</span>
+            </button>
+            } @else if (!cargandoPolitica() && politicaAceptada()) {
+            <button type="button" class="sb-item" [class.active]="pestanaActiva() === 'resumen'"
+                (click)="cambiarPestana('resumen')">
+                <svg lucideLayoutDashboard [size]="18" aria-hidden="true"></svg>
+                <span>Resumen general</span>
+            </button>
+            <button type="button" class="sb-item" [class.active]="pestanaActiva() === 'emprendimiento'"
+                (click)="cambiarPestana('emprendimiento')">
+                <svg lucideStore [size]="18" aria-hidden="true"></svg>
+                <span>Mi Emprendimiento</span>
+            </button>
+            <button type="button" class="sb-item" [class.active]="pestanaActiva() === 'catalogo'"
+                (click)="cambiarPestana('catalogo')">
+                <svg lucidePackage [size]="18" aria-hidden="true"></svg>
+                <span>Mi Catálogo</span>
+            </button>
+            <button type="button" class="sb-item" [class.active]="pestanaActiva() === 'estadisticas'"
+                (click)="cambiarPestana('estadisticas')">
+                <svg lucideChartColumn [size]="18" aria-hidden="true"></svg>
+                <span>Estadísticas</span>
+            </button>
+            <button type="button" class="sb-item" [class.active]="pestanaActiva() === 'seguridad'"
+                (click)="cambiarPestana('seguridad')">
+                <svg lucideShieldCheck [size]="18" aria-hidden="true"></svg>
+                <span>Seguridad y Cuenta</span>
+            </button>
+            } @else {
+            <div class="sb-warn">
+                <svg lucideFileText [size]="18" aria-hidden="true"></svg>
+                <span>Acepta las políticas de publicación para habilitar tu espacio comercial.</span>
+            </div>
+            }
+
+            <div class="sb-div"></div>
+            <a routerLink="/catalogo" class="sb-item sb-subtle" (click)="cerrarSidebar()">
+                <svg lucideExternalLink [size]="18" aria-hidden="true"></svg>
+                <span>Catálogo público</span>
+            </a>
+        </nav>
+
+        <div class="sb-foot">
+            <button type="button" class="sb-logout" (click)="cerrarSesion()" [disabled]="cerrandoSesion()">
+                <svg lucideLogOut [size]="18" aria-hidden="true"></svg>
+                <span>{{ cerrandoSesion() ? 'Cerrando sesión...' : 'Cerrar sesión' }}</span>
+            </button>
+        </div>
+    </aside>
+
+    <div class="dash-main">
+        <header class="topbar">
+            <div class="topbar-l">
+                <button type="button" class="btn-menu" (click)="toggleSidebar()" aria-label="Abrir menú lateral">
+                    <svg lucideMenu [size]="22" aria-hidden="true"></svg>
+                </button>
+                <div>
+                    @if (usuario()?.rol === 'administrador') {
+                    <h1>Panel de Administración</h1>
+                    <p class="sub">Bienvenido al espacio de supervisión, seguridad y moderación de Impulsa Ipiales.</p>
+                    } @else {
+                    <h1>Panel del Emprendedor</h1>
+                    <p class="sub">Bienvenido a tu espacio de gestión comercial en Impulsa Ipiales.</p>
+                    }
+                </div>
+            </div>
+
+            <a routerLink="/catalogo" class="btn btn-suave btn-catalogo">
+                <svg lucideExternalLink [size]="16" aria-hidden="true"></svg>
+                <span>Ver catálogo</span>
+            </a>
+        </header>
+
+        <main class="dash-body">
+            @if (usuario()) {
+            @if (cargandoPolitica() && usuario()?.rol !== 'administrador') {
+            <div class="cargando">
+                <p>Verificando estado de políticas de publicación...</p>
+            </div>
+            } @else if (!politicaAceptada() && usuario()?.rol !== 'administrador') {
+            <!-- HU-14: Vista bloqueante de Políticas de Publicación (Solo para emprendedores) -->
+            <section class="tarjeta pol-card">
+                <div class="card-head">
+                    <div class="head-tit">
+                        <div class="ico-box" aria-hidden="true"><svg lucideFileText [size]="24"></svg></div>
+                        <div>
+                            <h2>Políticas de Publicación</h2>
+                            <p class="sub">
+                                Antes de gestionar tu emprendimiento y publicar productos o servicios, debes leer y aceptar los
+                                términos vigentes de publicación.
+                            </p>
+                        </div>
+                    </div>
+                    @if (politicaVigente()) {
+                    <span class="badge badge-rol">Versión {{ politicaVigente()?.version }}</span>
+                    }
+                </div>
+
+                @if (errorPolitica()) {
+                <div class="alerta alerta-error" role="alert">{{ errorPolitica() }}</div>
+                }
+
+                @if (politicaVigente()) {
+                <div class="pol-body">
+                    <p>{{ politicaVigente()?.contenido }}</p>
+                </div>
+
+                <div class="row-end">
+                    <button type="button" class="btn btn-pri" (click)="aceptarPolitica()" [disabled]="aceptandoPolitica()">
+                        {{ aceptandoPolitica() ? 'Registrando aceptación...' : 'Aceptar y continuar' }}
+                    </button>
+                </div>
+                } @else {
+                <div class="row-end">
+                    <button type="button" class="btn btn-borde" (click)="verificarEstadoPolitica()">
+                        Reintentar carga de política
+                    </button>
+                </div>
+                }
+            </section>
+            } @else {
+
+            @if (usuario()?.rol === 'administrador') {
+            @if (pestanaActiva() === 'moderacion') {
+            <app-bandeja-moderacion-page [embebido]="true" (resumenActualizado)="actualizarResumenModeracion($event)" />
+            } @else if (pestanaActiva() === 'seguridad') {
+            <ng-container *ngTemplateOutlet="bloqueSeguridad"></ng-container>
+            } @else {
+            <!-- Exclusivo para administrador: Gestión y Moderación de la Plataforma -->
+            <section class="tarjeta card-verde">
+                <div class="card-head">
+                    <div class="head-tit">
+                        <div class="ico-box" aria-hidden="true">
+                            <svg lucideShieldCheck [size]="28" [strokeWidth]="1.75"></svg>
+                        </div>
+                        <div>
+                            <h2>Gestión y Moderación de la Plataforma</h2>
+                            <p class="sub">
+                                Como administrador, tienes acceso a las herramientas de control y aseguramiento de calidad de
+                                Impulsa Ipiales.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="admin-grid">
+                    <div class="admin-item">
+                        <span class="admin-ico" aria-hidden="true"><svg lucideClipboardList [size]="22"></svg></span>
+                        <div>
+                            <strong>Revisión de Emprendimientos</strong>
+                            <p>Supervisa y aprueba nuevos perfiles comerciales antes de su publicación en el catálogo.</p>
+                        </div>
+                    </div>
+                    <div class="admin-item">
+                        <span class="admin-ico" aria-hidden="true"><svg lucidePackage [size]="22"></svg></span>
+                        <div>
+                            <strong>Moderación de Publicaciones</strong>
+                            <p>Revisa productos y servicios, oculta contenidos indebidos o restablece publicaciones aptas.</p>
+                        </div>
+                    </div>
+                    <div class="admin-item">
+                        <span class="admin-ico" aria-hidden="true"><svg lucideTriangleExclamationPoint [size]="22"></svg></span>
+                        <div>
+                            <strong>Atención de Reportes</strong>
+                            <p>Gestiona los reportes ciudadanos por infracción de normas o posible actividad ilícita.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row-gap">
+                    <button type="button" class="btn btn-pri" (click)="cambiarPestana('moderacion')">
+                        <span>Ir a la Bandeja de Moderación</span>
+                        <svg lucideArrowRight [size]="16" aria-hidden="true"></svg>
+                    </button>
+                    <button type="button" class="btn btn-suave" (click)="cambiarPestana('seguridad')">
+                        <svg lucideShieldCheck [size]="16" aria-hidden="true"></svg>
+                        <span>Seguridad de cuenta (2FA)</span>
+                    </button>
+                </div>
+            </section>
+            }
+            } @else if (usuario()?.rol === 'emprendedor') {
+
+            @if (pestanaActiva() === 'resumen') {
+            <!-- PESTAÑA 1: RESUMEN GENERAL -->
+            <section class="hero">
+                <div>
+                    <span class="hero-eye">Vitrina comercial digital</span>
+                    <h2>¡Hola, {{ usuario()?.nombre }}!</h2>
+                    <p class="hero-p">
+                        Administra el perfil de tu emprendimiento, publica tus productos o servicios y monitorea el alcance
+                        de tu negocio en Ipiales.
+                    </p>
+                    <div class="row-gap">
+                        <button type="button" class="btn btn-acento" (click)="cambiarPestana('emprendimiento')">
+                            <svg lucideStore [size]="17" aria-hidden="true"></svg>
+                            <span>{{ emprendimiento() ? 'Gestionar emprendimiento' : 'Registrar emprendimiento' }}</span>
+                        </button>
+                        @if (emprendimiento()?.estado === 'publicado') {
+                        <a [routerLink]="['/catalogo', emprendimiento()?.id_emprendimiento]" class="btn btn-ghost">
+                            <svg lucideEye [size]="17" aria-hidden="true"></svg>
+                            <span>Ver mi perfil público</span>
+                        </a>
+                        }
+                    </div>
+                </div>
+
+                <div class="prog-box">
+                    <div class="prog-head">
+                        <span>Nivel de perfil</span>
+                        <strong>{{ progresoPerfil().porcentaje }}%</strong>
+                    </div>
+                    <div class="prog-track" role="progressbar" [attr.aria-valuenow]="progresoPerfil().porcentaje"
+                        aria-valuemin="0" aria-valuemax="100">
+                        <div class="prog-fill" [style.width.%]="progresoPerfil().porcentaje"></div>
+                    </div>
+                    <p class="prog-txt">
+                        {{ progresoPerfil().porcentaje === 100
+                            ? '¡Tu vitrina comercial está completa!'
+                            : 'Completa los pasos pendientes para destacar en el catálogo.' }}
+                    </p>
+                </div>
+            </section>
+
+            <div class="res-grid">
+                <section class="tarjeta">
+                    <div class="card-head">
+                        <div class="head-tit">
+                            <div class="ico-box" aria-hidden="true"><svg lucideStore [size]="22"></svg></div>
+                            <h3>Estado de Mi Emprendimiento</h3>
+                        </div>
+                        @if (emprendimiento()) {
+                        <button type="button" class="btn btn-suave btn-sm" (click)="irAEditarEmprendimiento()">
+                            <svg lucidePencil [size]="15" aria-hidden="true"></svg>
+                            <span>Editar</span>
+                        </button>
+                        }
+                    </div>
+
+                    @if (cargandoEmprendimiento()) {
+                    <div class="cargando">
+                        <p>Cargando información de tu emprendimiento...</p>
+                    </div>
+                    } @else if (emprendimiento(); as emp) {
+                    <div class="res-emp">
+                        <div class="res-emp-img">
+                            <app-imagen-negocio [url]="emp.imagen_url" [alt]="emp.nombre" tipo="negocio" [iconSize]="36" />
+                        </div>
+                        <div class="res-emp-info">
+                            <div class="row-gap-sm">
+                                <strong class="res-emp-nom">{{ emp.nombre }}</strong>
+                                <span class="badge" [class.badge-activo]="emp.estado === 'publicado'"
+                                    [class.badge-inactivo]="emp.estado !== 'publicado'">
+                                    {{ etiquetaEstado(emp.estado) }}
+                                </span>
+                            </div>
+                            @if (emp.nombre_categoria) {
+                            <span class="res-cat">{{ emp.nombre_categoria }}</span>
+                            }
+                            @if (emp.descripcion) {
+                            <p class="res-desc">{{ emp.descripcion }}</p>
+                            }
+                            <div class="mini-stats">
+                                <div>
+                                    <span class="mini-lbl">Publicaciones</span>
+                                    <strong class="mini-val">{{ publicaciones().length }}</strong>
+                                </div>
+                                <div>
+                                    <span class="mini-lbl">Visitas al perfil</span>
+                                    <strong class="mini-val">{{ estadisticas()?.resumenPerfil?.totalVisitasPerfil ?? 0 }}</strong>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    } @else {
+                    <div>
+                        <p class="sub mb-1">
+                            Aún no has creado la ficha comercial de tu negocio. Regístralo para comenzar a publicar productos y servicios.
+                        </p>
+                        <button type="button" class="btn btn-pri" (click)="cambiarPestana('emprendimiento')">
+                            <svg lucidePlus [size]="16" aria-hidden="true"></svg>
+                            <span>Registrar mi emprendimiento</span>
+                        </button>
+                    </div>
+                    }
+                </section>
+
+                <div class="col-stack">
+                    <section class="tarjeta mb-0">
+                        <h3>Completa tu perfil</h3>
+                        <ul class="chk-list">
+                            <li class="chk-item" [class.chk-ok]="progresoPerfil().hitos.cuenta">
+                                <span class="chk-ico" [class.chk-ico-ok]="progresoPerfil().hitos.cuenta" aria-hidden="true">
+                                    @if (progresoPerfil().hitos.cuenta) {
+                                    <svg lucideCircleCheck [size]="18"></svg>
+                                    } @else {
+                                    <svg lucideCircle [size]="18"></svg>
+                                    }
+                                </span>
+                                <span>Cuenta de emprendedor creada</span>
+                            </li>
+                            <li class="chk-item" [class.chk-ok]="progresoPerfil().hitos.emprendimiento">
+                                <button type="button" class="chk-btn" (click)="cambiarPestana('emprendimiento')">
+                                    <span class="chk-ico" [class.chk-ico-ok]="progresoPerfil().hitos.emprendimiento" aria-hidden="true">
+                                        @if (progresoPerfil().hitos.emprendimiento) {
+                                        <svg lucideCircleCheck [size]="18"></svg>
+                                        } @else {
+                                        <svg lucideCircle [size]="18"></svg>
+                                        }
+                                    </span>
+                                    <span>Emprendimiento registrado</span>
+                                </button>
+                            </li>
+                            <li class="chk-item" [class.chk-ok]="progresoPerfil().hitos.detallesCompletos">
+                                <button type="button" class="chk-btn" (click)="irAEditarEmprendimiento()">
+                                    <span class="chk-ico" [class.chk-ico-ok]="progresoPerfil().hitos.detallesCompletos" aria-hidden="true">
+                                        @if (progresoPerfil().hitos.detallesCompletos) {
+                                        <svg lucideCircleCheck [size]="18"></svg>
+                                        } @else {
+                                        <svg lucideCircle [size]="18"></svg>
+                                        }
+                                    </span>
+                                    <span>Descripción y foto del negocio cargadas</span>
+                                </button>
+                            </li>
+                            <li class="chk-item" [class.chk-ok]="progresoPerfil().hitos.publicacion">
+                                <button type="button" class="chk-btn"
+                                    (click)="emprendimiento() ? irANuevaPublicacion() : cambiarPestana('emprendimiento')">
+                                    <span class="chk-ico" [class.chk-ico-ok]="progresoPerfil().hitos.publicacion" aria-hidden="true">
+                                        @if (progresoPerfil().hitos.publicacion) {
+                                        <svg lucideCircleCheck [size]="18"></svg>
+                                        } @else {
+                                        <svg lucideCircle [size]="18"></svg>
+                                        }
+                                    </span>
+                                    <span>Primera publicación en catálogo</span>
+                                </button>
+                            </li>
+                        </ul>
+                    </section>
+
+                    <aside class="consejo">
+                        <div class="consejo-head">
+                            <svg lucideLightbulb [size]="20" aria-hidden="true"></svg>
+                            <strong>Consejo local</strong>
+                        </div>
+                        <p class="consejo-txt">
+                            Los perfiles con foto real y productos publicados reciben más visitas en el catálogo de Impulsa Ipiales.
+                        </p>
+                    </aside>
+                </div>
+            </div>
+
+            <section aria-labelledby="acciones-rapidas-titulo">
+                <h3 id="acciones-rapidas-titulo" class="sec-tit">Acciones rápidas</h3>
+                <div class="qa-grid">
+                    <button type="button" class="qa-card" (click)="irAEditarEmprendimiento()">
+                        <span class="ico-box" aria-hidden="true"><svg lucideStore [size]="20"></svg></span>
+                        <span class="qa-txt">
+                            <strong>Editar negocio</strong>
+                            <small>Actualiza datos, contacto e imagen</small>
+                        </span>
+                        <svg class="qa-arr" lucideArrowRight [size]="16" aria-hidden="true"></svg>
+                    </button>
+
+                    <button type="button" class="qa-card"
+                        (click)="emprendimiento() ? irANuevaPublicacion() : cambiarPestana('emprendimiento')">
+                        <span class="ico-box" aria-hidden="true"><svg lucidePlus [size]="20"></svg></span>
+                        <span class="qa-txt">
+                            <strong>Agregar producto</strong>
+                            <small>Publica en tu catálogo comercial</small>
+                        </span>
+                        <svg class="qa-arr" lucideArrowRight [size]="16" aria-hidden="true"></svg>
+                    </button>
+
+                    <button type="button" class="qa-card" (click)="cambiarPestana('estadisticas')">
+                        <span class="ico-box" aria-hidden="true"><svg lucideChartColumn [size]="20"></svg></span>
+                        <span class="qa-txt">
+                            <strong>Ver estadísticas</strong>
+                            <small>Consulta visitas e interacciones</small>
+                        </span>
+                        <svg class="qa-arr" lucideArrowRight [size]="16" aria-hidden="true"></svg>
+                    </button>
+
+                    <button type="button" class="qa-card" (click)="cambiarPestana('seguridad')">
+                        <span class="ico-box" aria-hidden="true"><svg lucideShieldCheck [size]="20"></svg></span>
+                        <span class="qa-txt">
+                            <strong>Seguridad 2FA</strong>
+                            <small>Protege tu cuenta con TOTP</small>
+                        </span>
+                        <svg class="qa-arr" lucideArrowRight [size]="16" aria-hidden="true"></svg>
+                    </button>
+                </div>
+            </section>
+
+            } @else if (pestanaActiva() === 'emprendimiento') {
+            <!-- PESTAÑA 2: HU-03 & HU-04: Gestión de Mi Emprendimiento -->
+            <section class="tarjeta">
+                @if (mensajeExitoEmprendimiento()) {
+                <div class="alerta alerta-exito" role="status">{{ mensajeExitoEmprendimiento() }}</div>
+                }
+                @if (errorEmprendimiento()) {
+                <div class="alerta alerta-error" role="alert">{{ errorEmprendimiento() }}</div>
+                }
+
+                @if (cargandoEmprendimiento()) {
+                <div class="cargando">
+                    <p>Cargando información de tu emprendimiento...</p>
+                </div>
+                }
+
+                @if (emprendimiento() && !modoEdicion() && !cargandoEmprendimiento()) {
+                <div class="card-head">
+                    <div class="head-tit">
+                        <div class="ico-box" aria-hidden="true"><svg lucideStore [size]="24"></svg></div>
+                        <h2>Mi Emprendimiento</h2>
+                    </div>
+                    <button type="button" class="btn btn-suave" (click)="iniciarEdicion()">
+                        <svg lucidePencil [size]="16" aria-hidden="true"></svg>
+                        <span>Editar</span>
+                    </button>
+                </div>
+
+                @if (emprendimiento()?.estado === 'pendiente_revision') {
+                <div class="alerta alerta-info" role="status">
+                    <svg lucideInfo [size]="18" aria-hidden="true"></svg>
+                    <span>Tu emprendimiento se encuentra en revisión por el equipo de moderación antes de publicarse en el
+                        catálogo.</span>
+                </div>
+                }
+
+                <div class="img-emp">
+                    <app-imagen-negocio [url]="emprendimiento()?.imagen_url ?? null" [alt]="emprendimiento()?.nombre ?? ''"
+                        tipo="negocio" [iconSize]="48" />
+                </div>
+
+                <div class="grid-datos">
+                    <div class="dato">
+                        <span class="etiqueta">Nombre del negocio</span>
+                        <strong class="valor">{{ emprendimiento()?.nombre }}</strong>
+                    </div>
+                    <div class="dato">
+                        <span class="etiqueta">Estado</span>
+                        <span class="badge" [class.badge-activo]="emprendimiento()?.estado === 'publicado'"
+                            [class.badge-inactivo]="emprendimiento()?.estado !== 'publicado'">
+                            {{ etiquetaEstado(emprendimiento()?.estado ?? '') }}
+                        </span>
+                    </div>
+                    @if (emprendimiento()?.nombre_categoria) {
+                    <div class="dato">
+                        <span class="etiqueta">Categoría</span>
+                        <span class="valor">{{ emprendimiento()?.nombre_categoria }}</span>
+                    </div>
+                    }
+                    @if (emprendimiento()?.telefono) {
+                    <div class="dato">
+                        <span class="etiqueta">Teléfono de contacto</span>
+                        <span class="valor">{{ emprendimiento()?.telefono }}</span>
+                    </div>
+                    }
+                    @if (emprendimiento()?.whatsapp) {
+                    <div class="dato">
+                        <span class="etiqueta">WhatsApp</span>
+                        <span class="valor">{{ emprendimiento()?.whatsapp }}</span>
+                    </div>
+                    }
+                    @if (emprendimiento()?.correo_contacto) {
+                    <div class="dato">
+                        <span class="etiqueta">Correo de contacto</span>
+                        <span class="valor">{{ emprendimiento()?.correo_contacto }}</span>
+                    </div>
+                    }
+                    @if (emprendimiento()?.descripcion) {
+                    <div class="dato dato-ancho">
+                        <span class="etiqueta">Descripción</span>
+                        <p class="valor valor-multi">{{ emprendimiento()?.descripcion }}</p>
+                    </div>
+                    }
+                    @if (emprendimiento()?.instagram_url || emprendimiento()?.facebook_url || emprendimiento()?.sitio_web_url) {
+                    <div class="dato dato-ancho">
+                        <span class="etiqueta">Enlaces y redes sociales</span>
+                        <div class="links-redes">
+                            @if (emprendimiento()?.instagram_url) {
+                            <a [href]="emprendimiento()?.instagram_url" target="_blank" rel="noopener noreferrer">Instagram</a>
+                            }
+                            @if (emprendimiento()?.facebook_url) {
+                            <a [href]="emprendimiento()?.facebook_url" target="_blank" rel="noopener noreferrer">Facebook</a>
+                            }
+                            @if (emprendimiento()?.sitio_web_url) {
+                            <a [href]="emprendimiento()?.sitio_web_url" target="_blank" rel="noopener noreferrer">Sitio web</a>
+                            }
+                        </div>
+                    </div>
+                    }
+                </div>
+                }
+
+                @if ((mostrarFormEmprendimiento() || modoEdicion()) && !cargandoEmprendimiento()) {
+                <div>
+                    <div class="card-head">
+                        <div class="head-tit">
+                            <div class="ico-box" aria-hidden="true"><svg lucideStore [size]="24"></svg></div>
+                            <div>
+                                <h2>{{ modoEdicion() ? 'Editar Mi Emprendimiento' : 'Registrar Mi Emprendimiento' }}</h2>
+                                <p class="sub">
+                                    {{ modoEdicion()
+                                        ? 'Modifica la información de tu negocio. Al guardar, el perfil volverá a revisión de moderación antes de reflejar cambios públicos.'
+                                        : 'Completa la información esencial de tu negocio para iniciar el proceso de revisión y publicación.' }}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <form [formGroup]="formEmprendimiento" (ngSubmit)="guardarEmprendimiento()" novalidate>
+                        <div class="campo">
+                            <label for="empNombre">Nombre del negocio <span class="req">*</span></label>
+                            <input id="empNombre" type="text" formControlName="nombre" placeholder="Ej. Artesanías del Sur"
+                                maxlength="150" />
+                            @if (formEmprendimiento.controls.nombre.invalid && formEmprendimiento.controls.nombre.touched) {
+                            @if (formEmprendimiento.controls.nombre.errors?.['required'] ||
+                            formEmprendimiento.controls.nombre.errors?.['soloEspacios']) {
+                            <small class="err-txt">El nombre del negocio es obligatorio.</small>
+                            } @else if (formEmprendimiento.controls.nombre.errors?.['minlength']) {
+                            <small class="err-txt">El nombre debe tener al menos 3 caracteres.</small>
+                            } @else if (formEmprendimiento.controls.nombre.errors?.['maxlength']) {
+                            <small class="err-txt">El nombre no puede superar los 150 caracteres.</small>
+                            }
+                            }
+                        </div>
+
+                        <div class="campo">
+                            <label for="empCategoria">Categoría del negocio <span class="req">*</span></label>
+                            <select id="empCategoria" formControlName="id_categoria_emprendimiento">
+                                <option [ngValue]="null" disabled>-- Selecciona una categoría --</option>
+                                @for (cat of categorias(); track cat.id) {
+                                <option [ngValue]="cat.id">{{ cat.nombre }}</option>
+                                }
+                            </select>
+                            @if (formEmprendimiento.controls.id_categoria_emprendimiento.invalid &&
+                            formEmprendimiento.controls.id_categoria_emprendimiento.touched) {
+                            <small class="err-txt">Seleccione la categoría de su emprendimiento.</small>
+                            }
+                        </div>
+
+                        <div class="campo">
+                            <label for="empDescripcion">Descripción del negocio <span class="req">*</span></label>
+                            <textarea id="empDescripcion" formControlName="descripcion" rows="4"
+                                placeholder="Describe brevemente tus productos, servicios o historia comercial..."></textarea>
+                            @if (formEmprendimiento.controls.descripcion.invalid &&
+                            formEmprendimiento.controls.descripcion.touched) {
+                            @if (formEmprendimiento.controls.descripcion.errors?.['required'] ||
+                            formEmprendimiento.controls.descripcion.errors?.['soloEspacios']) {
+                            <small class="err-txt">La descripción del negocio es obligatoria.</small>
+                            } @else if (formEmprendimiento.controls.descripcion.errors?.['minlength']) {
+                            <small class="err-txt">La descripción debe tener al menos 3 caracteres.</small>
+                            }
+                            }
+                        </div>
+
+                        <fieldset class="campo fieldset-box">
+                            <legend>Canales de contacto directo <span class="req">*</span></legend>
+                            <p class="aviso-cto">
+                                Debes proporcionar <strong>al menos un medio de contacto directo</strong> (teléfono, WhatsApp o
+                                correo electrónico) para que tus clientes y el equipo de moderación puedan comunicarse.
+                            </p>
+
+                            @if (formEmprendimiento.errors?.['contactoRequerido'] &&
+                            (formEmprendimiento.controls.telefono_contacto.touched ||
+                            formEmprendimiento.controls.whatsapp.touched ||
+                            formEmprendimiento.controls.correo_contacto.touched)) {
+                            <div class="alerta alerta-error" role="alert">
+                                Debe ingresar al menos un canal de contacto: Teléfono, WhatsApp o Correo electrónico.
+                            </div>
+                            }
+
+                            <div class="grid-datos">
+                                <div class="campo">
+                                    <label for="empTelefono">Teléfono de contacto <span class="req-cto">*</span></label>
+                                    <input id="empTelefono" type="tel" formControlName="telefono_contacto"
+                                        placeholder="Ej. +57 300 123 4567" />
+                                    @if (formEmprendimiento.controls.telefono_contacto.invalid &&
+                                    formEmprendimiento.controls.telefono_contacto.touched) {
+                                    <small class="err-txt">Ingrese un número telefónico válido (entre 7 y 15 dígitos).</small>
+                                    }
+                                </div>
+                                <div class="campo">
+                                    <label for="empCorreo">Correo de contacto <span class="req-cto">*</span></label>
+                                    <input id="empCorreo" type="email" formControlName="correo_contacto"
+                                        placeholder="contacto@minegocio.com" />
+                                    @if (formEmprendimiento.controls.correo_contacto.invalid &&
+                                    formEmprendimiento.controls.correo_contacto.touched) {
+                                    <small class="err-txt">Ingrese un correo electrónico válido.</small>
+                                    }
+                                </div>
+                            </div>
+
+                            <div class="campo">
+                                <label for="empWhatsapp">WhatsApp <span class="req-cto">*</span></label>
+                                <input id="empWhatsapp" type="tel" formControlName="whatsapp"
+                                    placeholder="Ej. +57 300 123 4567" />
+                                @if (formEmprendimiento.controls.whatsapp.invalid &&
+                                formEmprendimiento.controls.whatsapp.touched) {
+                                <small class="err-txt">Ingrese un número de WhatsApp válido (entre 7 y 15 dígitos).</small>
+                                }
+                            </div>
+                        </fieldset>
+
+                        <fieldset class="campo fieldset-box">
+                            <legend>Redes sociales y enlaces web (opcionales)</legend>
+
+                            <div class="campo">
+                                <label for="empInstagram">Instagram (URL)</label>
+                                <input id="empInstagram" type="url" formControlName="instagram_url"
+                                    placeholder="https://www.instagram.com/minegocio" />
+                                @if (formEmprendimiento.controls.instagram_url.invalid &&
+                                formEmprendimiento.controls.instagram_url.touched) {
+                                <small class="err-txt">El enlace debe iniciar con http:// o https://</small>
+                                }
+                            </div>
+                            <div class="campo">
+                                <label for="empFacebook">Facebook (URL)</label>
+                                <input id="empFacebook" type="url" formControlName="facebook_url"
+                                    placeholder="https://www.facebook.com/minegocio" />
+                                @if (formEmprendimiento.controls.facebook_url.invalid &&
+                                formEmprendimiento.controls.facebook_url.touched) {
+                                <small class="err-txt">El enlace debe iniciar con http:// o https://</small>
+                                }
+                            </div>
+                            <div class="campo">
+                                <label for="empSitio">Sitio web (URL)</label>
+                                <input id="empSitio" type="url" formControlName="sitio_web_url"
+                                    placeholder="https://www.minegocio.com" />
+                                @if (formEmprendimiento.controls.sitio_web_url.invalid &&
+                                formEmprendimiento.controls.sitio_web_url.touched) {
+                                <small class="err-txt">El enlace debe iniciar con http:// o https://</small>
+                                }
+                            </div>
+                        </fieldset>
+
+                        <div class="campo">
+                            <label for="empImagen">Imagen del negocio (opcional)</label>
+                            <div class="img-subida">
+                                <div class="img-preview">
+                                    <app-imagen-negocio [url]="previewImagenEmprendimiento()"
+                                        alt="Vista previa de la imagen del negocio" tipo="negocio" [iconSize]="36" />
+                                </div>
+                                <div class="img-ctrl">
+                                    <input #inputImgEmp id="empImagen" type="file" accept="image/jpeg,image/png,image/webp"
+                                        (change)="onImagenEmprendimientoChange($event)" />
+                                    <small class="ayuda-img">JPG, PNG o WEBP. Tamaño máximo: 3 MB.@if (modoEdicion() && !imagenEmprendimientoArchivo() && imagenEmprendimientoActual()) { Si no eliges otra, se conserva la imagen actual.}</small>
+                                    @if (errorImagenEmprendimiento()) {
+                                    <small class="err-txt" role="alert">{{ errorImagenEmprendimiento() }}</small>
+                                    }
+                                    @if (imagenEmprendimientoArchivo()) {
+                                    <button type="button" class="btn-quitar-img"
+                                        (click)="limpiarImagenEmprendimiento(inputImgEmp)">
+                                        Quitar imagen seleccionada
+                                    </button>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row-gap mt-1">
+                            <button type="submit" class="btn btn-pri" [disabled]="guardandoEmprendimiento()">
+                                {{ guardandoEmprendimiento() ? (modoEdicion() ? 'Guardando cambios...' : 'Registrando...') :
+                                (modoEdicion() ? 'Guardar cambios' : 'Registrar mi emprendimiento') }}
+                            </button>
+                            @if (modoEdicion()) {
+                            <button type="button" class="btn btn-borde" (click)="cancelarEdicion()"
+                                [disabled]="guardandoEmprendimiento()">
+                                Cancelar edición
+                            </button>
+                            }
+                        </div>
+                    </form>
+                </div>
+                }
+            </section>
+
+            } @else if (pestanaActiva() === 'catalogo') {
+            <!-- PESTAÑA 3: HU-05, HU-06 & HU-07: Mi Catálogo -->
+            @if (cargandoEmprendimiento()) {
+            <div class="cargando">
+                <p>Verificando estado de tu emprendimiento...</p>
+            </div>
+            } @else if (!emprendimiento()) {
+            <section class="tarjeta guia-vacia">
+                <div class="ico-box" aria-hidden="true"><svg lucidePackage [size]="28"></svg></div>
+                <h2>Primero registra tu emprendimiento</h2>
+                <p class="sub">Para agregar productos y servicios a tu catálogo comercial, primero debes completar el registro de tu negocio.</p>
+                <button type="button" class="btn btn-pri" (click)="cambiarPestana('emprendimiento')">
+                    Ir a Mi Emprendimiento
+                </button>
+            </section>
+            } @else {
+            <section class="tarjeta">
+                <div class="card-head">
+                    <div class="head-tit">
+                        <div class="ico-box" aria-hidden="true"><svg lucidePackage [size]="24"></svg></div>
+                        <div>
+                            <h2>Mi Catálogo</h2>
+                            <p class="sub">Gestiona tus productos y servicios ofrecidos en Impulsa Ipiales.</p>
+                        </div>
+                    </div>
+                    @if (!mostrarFormPublicacion()) {
+                    <button type="button" class="btn btn-pri" (click)="abrirFormPublicacion()">
+                        <svg lucidePlus [size]="16" aria-hidden="true"></svg>
+                        <span>Nueva Publicación</span>
+                    </button>
+                    }
+                </div>
+
+                @if (mensajeExitoPublicacion()) {
+                <div class="alerta alerta-exito" role="status">{{ mensajeExitoPublicacion() }}</div>
+                }
+                @if (errorPublicacion()) {
+                <div class="alerta alerta-error" role="alert">{{ errorPublicacion() }}</div>
+                }
+
+                @if (mostrarFormPublicacion()) {
+                <div class="form-pub">
+                    <h3>{{ modoEdicionPublicacion() ? 'Editar Publicación' : 'Nueva Publicación' }}</h3>
+                    <p class="sub mb-1">
+                        {{ modoEdicionPublicacion()
+                            ? 'Modifica los datos del producto o servicio. Al guardar, quedará nuevamente en estado «En revisión» para moderación.'
+                            : 'Registra un producto o servicio para tu catálogo. Al enviarlo, quedará en estado «En revisión» hasta que el equipo de moderación lo apruebe.' }}
+                    </p>
+
+                    <form [formGroup]="formPublicacion" (ngSubmit)="guardarPublicacion()" novalidate>
+                        <div class="grid-datos">
+                            <div class="campo">
+                                <label for="pubTipo">Tipo de oferta <span class="req">*</span></label>
+                                <select id="pubTipo" formControlName="tipo">
+                                    <option value="producto">Producto</option>
+                                    <option value="servicio">Servicio</option>
+                                </select>
+                            </div>
+
+                            <div class="campo">
+                                <label for="pubCategoria">Categoría</label>
+                                <select id="pubCategoria" formControlName="id_categoria_publicacion">
+                                    <option [ngValue]="null">-- Sin categoría / Opcional --</option>
+                                    @for (cat of categoriasPublicaciones(); track cat.id) {
+                                    <option [ngValue]="cat.id">{{ cat.nombre }}</option>
+                                    }
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="campo">
+                            <label for="pubNombre">Nombre del producto o servicio <span class="req">*</span></label>
+                            <input id="pubNombre" type="text" formControlName="nombre"
+                                placeholder="Ej. Café especial de altura 500g" maxlength="150" />
+                            @if (formPublicacion.controls.nombre.invalid && formPublicacion.controls.nombre.touched) {
+                            <small class="err-txt">El nombre es obligatorio y debe tener entre 3 y 150 caracteres.</small>
+                            }
+                        </div>
+
+                        <div class="campo">
+                            <label for="pubPrecio">Precio (COP) (opcional)</label>
+                            <input id="pubPrecio" type="text" inputmode="numeric" formControlName="precio"
+                                (input)="onPrecioInput($event)" placeholder="Ej. 25.000 (dejar vacío si no aplica)" />
+                            @if (formPublicacion.controls.precio.invalid && formPublicacion.controls.precio.touched) {
+                            <small class="err-txt">El precio no puede ser negativo.</small>
+                            }
+                        </div>
+
+                        <div class="campo">
+                            <label for="pubDescripcion">Descripción (opcional)</label>
+                            <textarea id="pubDescripcion" formControlName="descripcion" rows="3"
+                                placeholder="Detalla las características, especificaciones o condiciones del servicio..."></textarea>
+                        </div>
+
+                        <div class="campo">
+                            <div class="gal-head">
+                                <label for="pubImagenes">Galería de imágenes (hasta 4, opcional)</label>
+                                <span class="gal-cnt">{{ galeriaPublicacion().length }} / {{ maxImagenesPublicacion }} imágenes</span>
+                            </div>
+
+                            <div class="gal-grid">
+                                @for (slot of galeriaPublicacion(); track slot.id; let idx = $index) {
+                                <div class="gal-slot">
+                                    <app-imagen-negocio [url]="slot.url"
+                                        [alt]="'Imagen ' + (idx + 1) + ' de la publicación'"
+                                        [tipo]="formPublicacion.controls.tipo.value === 'servicio' ? 'servicio' : 'producto'"
+                                        [iconSize]="28" />
+                                    @if (idx === 0) {
+                                    <span class="gal-portada">Portada</span>
+                                    }
+                                    <button type="button" class="gal-del" (click)="quitarSlotPublicacion(slot.id)"
+                                        [attr.aria-label]="'Quitar imagen ' + (idx + 1)" title="Quitar imagen">
+                                        <svg lucideX [size]="14" aria-hidden="true"></svg>
+                                    </button>
+                                </div>
+                                }
+                            </div>
+
+                            <div class="img-ctrl">
+                                <input #inputImgPub id="pubImagenes" type="file" multiple
+                                    accept="image/jpeg,image/png,image/webp"
+                                    [disabled]="galeriaPublicacion().length >= maxImagenesPublicacion"
+                                    (change)="onImagenesPublicacionChange($event)" />
+                                <small class="ayuda-img">JPG, PNG o WEBP (máx. 3 MB por foto). La primera imagen será la portada en el catálogo.</small>
+                                @if (errorImagenPublicacion()) {
+                                <small class="err-txt" role="alert">{{ errorImagenPublicacion() }}</small>
+                                }
+                            </div>
+                        </div>
+
+                        <div class="row-gap mt-1">
+                            <button type="submit" class="btn btn-pri" [disabled]="guardandoPublicacion()">
+                                {{ guardandoPublicacion()
+                                    ? (modoEdicionPublicacion() ? 'Guardando cambios...' : 'Enviando...')
+                                    : (modoEdicionPublicacion() ? 'Guardar cambios' : 'Guardar y enviar a revisión') }}
+                            </button>
+                            <button type="button" class="btn btn-borde" (click)="cancelarFormPublicacion()"
+                                [disabled]="guardandoPublicacion()">
+                                Cancelar
+                            </button>
+                        </div>
+                    </form>
+                </div>
+                }
+
+                @if (cargandoPublicaciones()) {
+                <div class="cargando">
+                    <p>Cargando publicaciones...</p>
+                </div>
+                } @else if (publicaciones().length === 0 && !mostrarFormPublicacion()) {
+                <div class="vacio-cat">
+                    <p>Aún no tienes productos o servicios registrados en tu catálogo.</p>
+                    <button type="button" class="btn btn-pri" (click)="abrirFormPublicacion()">
+                        <svg lucidePlus [size]="16" aria-hidden="true"></svg>
+                        <span>Crear mi primera publicación</span>
+                    </button>
+                </div>
+                } @else if (!mostrarFormPublicacion()) {
+                <div class="grid-pubs">
+                    @for (pub of publicaciones(); track pub.id_producto) {
+                    <article class="pub-card">
+                        <div>
+                            <div class="img-pub">
+                                <app-imagen-negocio [url]="pub.imagen_url" [alt]="pub.nombre" [tipo]="pub.tipo"
+                                    [iconSize]="36" />
+                            </div>
+                            <div class="pub-badges">
+                                <span class="badge" [class.badge-activo]="pub.tipo === 'producto'"
+                                    [class.badge-inactivo]="pub.tipo === 'servicio'">
+                                    {{ pub.tipo === 'producto' ? 'Producto' : 'Servicio' }}
+                                </span>
+                                <span class="badge" [class.badge-activo]="pub.estado === 'publicado'"
+                                    [class.badge-inactivo]="pub.estado !== 'publicado'">
+                                    {{ etiquetaEstado(pub.estado) }}
+                                </span>
+                            </div>
+                            <strong class="pub-tit">{{ pub.nombre }}</strong>
+                            @if (pub.precio !== null && pub.precio !== undefined) {
+                            <p class="pub-precio">${{ pub.precio | number:'1.0-2' }}</p>
+                            } @else {
+                            <p class="pub-consultar">Precio a consultar</p>
+                            }
+                            @if (pub.nombre_categoria) {
+                            <small class="pub-cat">Categoría: {{ pub.nombre_categoria }}</small>
+                            }
+                            @if (pub.descripcion) {
+                            <p class="pub-desc">{{ pub.descripcion }}</p>
+                            }
+                        </div>
+                        <div class="pub-act">
+                            @if (pub.estado !== 'retirado') {
+                            <button type="button" class="btn btn-suave btn-sm" (click)="iniciarEdicionPublicacion(pub)">
+                                <svg lucidePencil [size]="15" aria-hidden="true"></svg>
+                                <span>Editar</span>
+                            </button>
+                            <button type="button" class="btn btn-peligro-suave btn-sm" (click)="retirarPublicacion(pub)">
+                                <svg lucideTrash [size]="15" aria-hidden="true"></svg>
+                                <span>Retirar</span>
+                            </button>
+                            } @else {
+                            <span class="pub-retirada">Publicación retirada</span>
+                            }
+                        </div>
+                    </article>
+                    }
+                </div>
+                }
+            </section>
+            }
+
+            } @else if (pestanaActiva() === 'estadisticas') {
+            <!-- PESTAÑA 4: HU-18: Tablero de estadísticas del emprendedor -->
+            @if (cargandoEmprendimiento()) {
+            <div class="cargando">
+                <p>Cargando estadísticas...</p>
+            </div>
+            } @else if (!emprendimiento()) {
+            <section class="tarjeta guia-vacia">
+                <div class="ico-box" aria-hidden="true"><svg lucideChartColumn [size]="28"></svg></div>
+                <h2>Sin emprendimiento registrado</h2>
+                <p class="sub">Registra tu emprendimiento para comenzar a medir las visitas a tu perfil comercial y a tus publicaciones.</p>
+                <button type="button" class="btn btn-pri" (click)="cambiarPestana('emprendimiento')">
+                    Registrar mi emprendimiento
+                </button>
+            </section>
+            } @else {
+            <section class="tarjeta">
+                <div class="card-head">
+                    <div class="head-tit">
+                        <div class="ico-box" aria-hidden="true"><svg lucideChartColumn [size]="24"></svg></div>
+                        <div>
+                            <h2>Estadísticas de mi negocio</h2>
+                            <p class="sub">Visualizaciones deduplicadas de tu perfil comercial y tus publicaciones.</p>
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-suave" (click)="cargarEstadisticas()"
+                        [disabled]="cargandoEstadisticas()">
+                        <svg lucideRefreshCw [size]="16" aria-hidden="true"></svg>
+                        <span>{{ cargandoEstadisticas() ? 'Actualizando...' : 'Actualizar métricas' }}</span>
+                    </button>
+                </div>
+
+                @if (errorEstadisticas()) {
+                <div class="alerta alerta-error" role="alert">{{ errorEstadisticas() }}</div>
+                }
+
+                @if (cargandoEstadisticas() && !estadisticas()) {
+                <p class="sub mt-1">Cargando estadísticas del negocio...</p>
+                } @else if (estadisticas(); as stats) {
+                <div class="kpi-grid">
+                    <article class="kpi-card">
+                        <span class="kpi-lbl">Visitas al perfil (Total)</span>
+                        <strong class="kpi-val">{{ stats.resumenPerfil.totalVisitasPerfil }}</strong>
+                        <span class="kpi-det">{{ stats.resumenPerfil.visitasUltimos30Dias }} en los últimos 30 días</span>
+                    </article>
+                    <article class="kpi-card">
+                        <span class="kpi-lbl">Visitas últimos 7 días</span>
+                        <strong class="kpi-val">{{ stats.resumenPerfil.visitasUltimos7Dias }}</strong>
+                        <span class="kpi-det">Visitas recientes al perfil</span>
+                    </article>
+                    <article class="kpi-card">
+                        <span class="kpi-lbl">Vistas de productos/servicios</span>
+                        <strong class="kpi-val">{{ stats.resumenPublicaciones.totalVistaProductos }}</strong>
+                        <span class="kpi-det">Interacciones acumuladas en catálogo</span>
+                    </article>
+                    <article class="kpi-card">
+                        <span class="kpi-lbl">Publicaciones activas</span>
+                        <strong class="kpi-val">{{ stats.resumenPublicaciones.publicacionesActivas }}</strong>
+                        <span class="kpi-det">Visibles en el catálogo público</span>
+                    </article>
+                </div>
+
+                @if (stats.resumenPerfil.totalVisitasPerfil === 0 && stats.resumenPublicaciones.totalVistaProductos === 0) {
+                <p class="stats-aviso">
+                    Aún no registras visualizaciones. Comparte tu perfil en Impulsa Ipiales para comenzar a medir el interés de los visitantes.
+                </p>
+                }
+
+                <div class="mt-1">
+                    <h3>Desempeño por publicación</h3>
+                    @if (stats.metricasPorPublicacion.length === 0) {
+                    <p class="sub">
+                        Aún no tienes publicaciones registradas. Cuando agregues productos o servicios, aquí verás sus visualizaciones individuales.
+                    </p>
+                    } @else {
+                    <div class="tbl-wrap">
+                        <table class="tbl">
+                            <thead>
+                                <tr>
+                                    <th>Publicación</th>
+                                    <th>Tipo</th>
+                                    <th>Estado</th>
+                                    <th class="col-num">Últimos 30 días</th>
+                                    <th class="col-num">Total vistas</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @for (pub of stats.metricasPorPublicacion; track pub.id_producto) {
+                                <tr [class.fila-retirada]="pub.estado === 'retirado'">
+                                    <td>{{ pub.nombre }}</td>
+                                    <td>{{ pub.tipo === 'servicio' ? 'Servicio' : 'Producto' }}</td>
+                                    <td>
+                                        <span class="badge badge-estado badge-{{ pub.estado }}">
+                                            {{ etiquetaEstado(pub.estado) }}
+                                        </span>
+                                    </td>
+                                    <td class="col-num">{{ pub.vistas_ultimos_30_dias }}</td>
+                                    <td class="col-num"><strong>{{ pub.total_vistas }}</strong></td>
+                                </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                    }
+                </div>
+                }
+            </section>
+            }
+
+            } @else if (pestanaActiva() === 'seguridad') {
+            <ng-container *ngTemplateOutlet="bloqueSeguridad"></ng-container>
+            }
+            }
+            }
+            } @else {
+            <div class="cargando">
+                <p>Cargando información del panel...</p>
+            </div>
+            }
+        </main>
+    </div>
+</div>
+
+<!-- Plantilla reutilizada en pestaña Seguridad y Cuenta (Administrador y Emprendedor) -->
+<ng-template #bloqueSeguridad>
+    <section class="tarjeta">
+        <h2>Datos de la cuenta</h2>
+        <div class="grid-datos">
+            <div class="dato">
+                <span class="etiqueta">Nombre completo</span>
+                <strong class="valor">{{ usuario()?.nombre }}</strong>
+            </div>
+            <div class="dato">
+                <span class="etiqueta">Correo electrónico</span>
+                <strong class="valor">{{ usuario()?.correo }}</strong>
+            </div>
+            <div class="dato">
+                <span class="etiqueta">Rol asignado</span>
+                <span class="badge badge-rol">{{ usuario()?.rol }}</span>
+            </div>
+            <div class="dato">
+                <span class="etiqueta">Estado de la cuenta</span>
+                <span class="badge badge-estado">{{ usuario()?.estado }}</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- HU-13: Seguridad de la cuenta — Verificación en dos pasos (2FA / TOTP) -->
+    <section class="tarjeta">
+        <div class="card-head">
+            <div>
+                <h2>Seguridad de la cuenta — Verificación en dos pasos (2FA / TOTP)</h2>
+                <p class="sub">
+                    Protege el acceso a tu cuenta exigiendo un código temporal de 6 dígitos generado por tu teléfono al
+                    iniciar sesión.
+                </p>
+            </div>
+            <span class="badge" [class.badge-activo]="usuario()?.mfaHabilitado"
+                [class.badge-inactivo]="!usuario()?.mfaHabilitado">
+                {{ usuario()?.mfaHabilitado ? 'Activo' : 'Inactivo' }}
+            </span>
+        </div>
+
+        @if (mensajeExitoMfa()) {
+        <div class="alerta alerta-exito" role="status">{{ mensajeExitoMfa() }}</div>
+        }
+        @if (errorMfa()) {
+        <div class="alerta alerta-error" role="alert">{{ errorMfa() }}</div>
+        }
+
+        @if (!usuario()?.mfaHabilitado && !configurandoMfa()) {
+        <div>
+            <p class="sub mb-1">
+                Actualmente tu cuenta solo requiere correo y contraseña para ingresar.
+                Activa la verificación en dos pasos con Google Authenticator, Microsoft Authenticator u otra app
+                compatible para mayor seguridad.
+            </p>
+            <button type="button" class="btn btn-pri" (click)="iniciarConfiguracion()" [disabled]="cargandoMfa()">
+                {{ cargandoMfa() ? 'Preparando configuración...' : 'Configurar verificación en dos pasos' }}
+            </button>
+        </div>
+        }
+
+        @if (configurandoMfa() && datosConfigMfa()) {
+        <div class="mfa-pasos">
+            <h3>Configuración de tu aplicación autenticadora</h3>
+
+            <div class="paso">
+                <span class="paso-num">1</span>
+                <div class="paso-col">
+                    <strong>Clave manual para tu app autenticadora:</strong>
+                    <p class="sub">
+                        Abre Google Authenticator o Microsoft Authenticator, elige <em>"Ingresar clave de
+                            configuración"</em> e introduce la siguiente clave:
+                    </p>
+                    <div class="code-box">
+                        <code class="code-txt">{{ datosConfigMfa()?.secretoManual }}</code>
+                        <button type="button" class="btn btn-borde btn-sm"
+                            (click)="copiarTexto(datosConfigMfa()?.secretoManual || '')">
+                            <svg lucideCopy [size]="14" aria-hidden="true"></svg>
+                            <span>{{ codigoCopiado() ? '¡Copiado!' : 'Copiar clave' }}</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="paso paso-warn">
+                <span class="paso-num paso-num-warn">2</span>
+                <div class="paso-col">
+                    <strong>Código de recuperación de emergencia:</strong>
+                    <p class="sub">
+                        Guarda este código en un lugar seguro (por ejemplo, anotado en papel o en tu gestor de
+                        contraseñas).
+                        <strong>Solo se muestra esta vez</strong> y te permitirá iniciar sesión si pierdes acceso a tu
+                        teléfono:
+                    </p>
+                    <div class="code-box">
+                        <code class="code-txt">{{ datosConfigMfa()?.codigoRecuperacion }}</code>
+                        <button type="button" class="btn btn-borde btn-sm"
+                            (click)="copiarTexto(datosConfigMfa()?.codigoRecuperacion || '')">
+                            <svg lucideCopy [size]="14" aria-hidden="true"></svg>
+                            <span>Copiar código</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="paso">
+                <span class="paso-num">3</span>
+                <div class="paso-col">
+                    <strong>Confirma la activación ingresando el código de 6 dígitos:</strong>
+                    <p class="sub">
+                        Ingresa el código numérico de 6 dígitos que muestra tu app autenticadora para confirmar que
+                        quedó configurada correctamente:
+                    </p>
+
+                    <form [formGroup]="formActivar" (ngSubmit)="confirmarActivacion()" class="mt-1">
+                        <div class="row-gap">
+                            <input type="text" formControlName="codigo" placeholder="Ej. 123456"
+                                class="in-mfa" maxlength="6" />
+                            <button type="submit" class="btn btn-pri" [disabled]="cargandoMfa() || formActivar.invalid">
+                                {{ cargandoMfa() ? 'Verificando...' : 'Confirmar y activar 2FA' }}
+                            </button>
+                            <button type="button" class="btn btn-borde" (click)="cancelarConfiguracion()"
+                                [disabled]="cargandoMfa()">
+                                Cancelar
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        }
+
+        @if (usuario()?.mfaHabilitado && !desactivandoMfa()) {
+        <div class="mfa-on">
+            <p class="mfa-on-txt">
+                Tu cuenta está protegida con verificación en dos pasos (TOTP). Se te solicitará el código temporal de tu
+                aplicación autenticadora en cada inicio de sesión.
+            </p>
+            @if (usuario()?.mfaConfiguradoEn) {
+            <small class="mfa-fecha">Activado el: {{ usuario()?.mfaConfiguradoEn | date:'medium' }}</small>
+            }
+            <button type="button" class="btn btn-peligro-suave" (click)="abrirDesactivar()" [disabled]="cargandoMfa()">
+                Desactivar verificación en dos pasos
+            </button>
+        </div>
+        }
+
+        @if (desactivandoMfa()) {
+        <div class="mfa-off">
+            <h3>Confirmar desactivación de verificación en dos pasos</h3>
+            <p class="mfa-off-txt">
+                Por motivos de seguridad, para desactivar el segundo factor debes confirmar tu contraseña actual y un
+                código generado por tu app (o tu código de recuperación).
+            </p>
+
+            <form [formGroup]="formDesactivar" (ngSubmit)="confirmarDesactivacion()">
+                <div class="campo">
+                    <label for="passwordDesactivar">Contraseña actual</label>
+                    <input id="passwordDesactivar" type="password" formControlName="password"
+                        autocomplete="current-password" placeholder="••••••••" />
+                </div>
+
+                <div class="campo">
+                    <label for="codigoDesactivar">Código de 6 dígitos o código de recuperación</label>
+                    <input id="codigoDesactivar" type="text" formControlName="codigo"
+                        placeholder="Ej. 123456 o XXXX-XXXX-XXXX-XXXX" autocomplete="one-time-code" />
+                </div>
+
+                <div class="row-gap">
+                    <button type="submit" class="btn btn-peligro" [disabled]="cargandoMfa() || formDesactivar.invalid">
+                        {{ cargandoMfa() ? 'Desactivando...' : 'Confirmar desactivación' }}
+                    </button>
+                    <button type="button" class="btn btn-borde" (click)="cancelarDesactivar()" [disabled]="cargandoMfa()">
+                        Cancelar
+                    </button>
+                </div>
+            </form>
+        </div>
+        }
+    </section>
+</ng-template>

@@ -1,0 +1,225 @@
+<div class="cat-wrap">
+  <!-- Cabecera con Breadcrumb y Selector de Pestañas -->
+  <header class="cat-head">
+    <nav class="breadcrumb" aria-label="Ruta de navegación">
+      <a routerLink="/">Inicio</a>
+      <svg lucideChevronRight [size]="14" aria-hidden="true"></svg>
+      <span>Catálogo</span>
+    </nav>
+
+    <div class="cat-head-row">
+      <div>
+        <h1>Catálogo de Impulsa Ipiales</h1>
+        <p class="cat-sub">Explora productos, servicios y negocios locales verificados de nuestra ciudad.</p>
+      </div>
+
+      <div class="vista-tabs" role="tablist" aria-label="Tipo de exploración">
+        <button
+          type="button"
+          role="tab"
+          class="vista-tab"
+          [class.activa]="vistaActiva() === 'productos'"
+          [attr.aria-selected]="vistaActiva() === 'productos'"
+          (click)="cambiarVista('productos')"
+        >
+          <svg lucidePackage [size]="16" aria-hidden="true"></svg>
+          <span>Productos y Servicios</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          class="vista-tab"
+          [class.activa]="vistaActiva() === 'emprendimientos'"
+          [attr.aria-selected]="vistaActiva() === 'emprendimientos'"
+          (click)="cambiarVista('emprendimientos')"
+        >
+          <svg lucideStore [size]="16" aria-hidden="true"></svg>
+          <span>Emprendimientos</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="cat-layout">
+    <!-- Sidebar Izquierdo de Filtros -->
+    <aside class="filtros-sidebar" [class.abierto]="filtrosAbiertos()" aria-label="Filtros del catálogo">
+      <div class="filtros-mobile-head">
+        <strong>Filtros</strong>
+        <button type="button" class="btn-cerrar-filtros" (click)="filtrosAbiertos.set(false)" aria-label="Cerrar filtros">
+          <svg lucideX [size]="18" aria-hidden="true"></svg>
+        </button>
+      </div>
+
+      <div class="filtro-bloque">
+        <label for="catBusqueda" class="filtro-tit">Buscar por nombre</label>
+        <div class="search-mini">
+          <svg lucideSearch [size]="15" aria-hidden="true"></svg>
+          <input
+            id="catBusqueda"
+            type="search"
+            [formControl]="busquedaControl"
+            placeholder="Producto, servicio o negocio..."
+          />
+        </div>
+      </div>
+
+      <div class="filtro-bloque">
+        <span class="filtro-tit">Categoría</span>
+        <div class="cat-radios">
+          <button
+            type="button"
+            class="cat-opt"
+            [class.sel]="categoriaControl.value === ''"
+            (click)="seleccionarCategoria('')"
+          >
+            Todas las categorías
+          </button>
+          @for (cat of categorias(); track cat.id) {
+            <button
+              type="button"
+              class="cat-opt"
+              [class.sel]="categoriaControl.value === '' + cat.id"
+              (click)="seleccionarCategoria('' + cat.id)"
+            >
+              {{ cat.nombre }}
+            </button>
+          }
+        </div>
+      </div>
+
+      @if (vistaActiva() === 'productos') {
+        <div class="filtro-bloque">
+          <span class="filtro-tit">Tipo de oferta</span>
+          <div class="tipo-pills">
+            <button type="button" class="tipo-pill" [class.sel]="tipoControl.value === ''" (click)="seleccionarTipo('')">
+              Todos
+            </button>
+            <button type="button" class="tipo-pill" [class.sel]="tipoControl.value === 'producto'" (click)="seleccionarTipo('producto')">
+              Productos
+            </button>
+            <button type="button" class="tipo-pill" [class.sel]="tipoControl.value === 'servicio'" (click)="seleccionarTipo('servicio')">
+              Servicios
+            </button>
+          </div>
+        </div>
+
+        <div class="filtro-bloque">
+          <span class="filtro-tit">Rango de precio (COP)</span>
+          <div class="precio-grid">
+            <input type="number" min="0" [formControl]="precioMinControl" placeholder="Mínimo" aria-label="Precio mínimo en COP" />
+            <input type="number" min="0" [formControl]="precioMaxControl" placeholder="Máximo" aria-label="Precio máximo en COP" />
+          </div>
+        </div>
+      }
+
+      <button type="button" class="btn-limpiar" (click)="limpiarFiltros()">
+        Limpiar filtros
+      </button>
+    </aside>
+
+    <!-- Columna de Resultados -->
+    <main class="resultados-area">
+      <div class="resultados-bar">
+        <div class="bar-izq">
+          <button type="button" class="btn-filtros-movil" (click)="filtrosAbiertos.set(!filtrosAbiertos())">
+            <svg lucideSlidersHorizontal [size]="16" aria-hidden="true"></svg>
+            <span>Filtros</span>
+          </button>
+          <span class="contador">
+            Mostrando <strong>{{ totalResultados() }}</strong> {{ totalResultados() === 1 ? 'resultado' : 'resultados' }}
+          </span>
+        </div>
+
+        <div class="orden-ctrl">
+          <label for="selectOrden">Ordenar por</label>
+          <select id="selectOrden" [formControl]="ordenControl">
+            <option value="recientes">Más recientes</option>
+            @if (vistaActiva() === 'productos') {
+              <option value="precio_asc">Menor precio</option>
+              <option value="precio_desc">Mayor precio</option>
+            }
+            <option value="nombre_asc">Nombre A-Z</option>
+          </select>
+        </div>
+      </div>
+
+      @if (cargando()) {
+        <div class="estado-box" role="status" aria-live="polite">
+          <div class="spinner"></div>
+          <p>Cargando catálogo...</p>
+        </div>
+      } @else if (error()) {
+        <div class="alerta-error" role="alert">
+          <p>{{ error() }}</p>
+          <button type="button" class="btn-pri" (click)="cargarResultados()">Reintentar</button>
+        </div>
+      } @else if (totalResultados() === 0) {
+        <div class="empty-nex">
+          <div class="empty-circle" aria-hidden="true">
+            <svg lucideSearch [size]="34" [strokeWidth]="1.75"></svg>
+          </div>
+          <h2>No encontramos resultados con estos filtros</h2>
+          <p>Intenta ajustar los criterios de búsqueda o explora toda la oferta local publicada.</p>
+          <button type="button" class="btn-pri" (click)="limpiarFiltros()">Ver todo el catálogo</button>
+        </div>
+      } @else if (vistaActiva() === 'productos') {
+        <div class="grid-productos">
+          @for (pub of publicaciones(); track pub.id_producto) {
+            <article class="card-pub">
+              <a [routerLink]="['/catalogo/producto', pub.id_producto]" class="card-pub-img">
+                <app-imagen-negocio [url]="pub.imagen_url" [alt]="pub.nombre" [tipo]="pub.tipo" [iconSize]="42" />
+                <div class="badges-top">
+                  <span class="badge-tipo" [class.serv]="pub.tipo === 'servicio'">
+                    {{ pub.tipo === 'servicio' ? 'Servicio' : 'Producto' }}
+                  </span>
+                  @if (pub.nombre_categoria) {
+                    <span class="badge-cat">{{ pub.nombre_categoria }}</span>
+                  }
+                </div>
+              </a>
+
+              <div class="card-pub-body">
+                <a [routerLink]="['/catalogo', pub.id_emprendimiento]" class="biz-ref">
+                  {{ pub.nombre_emprendimiento }}
+                </a>
+                <h2 class="pub-nom">
+                  <a [routerLink]="['/catalogo/producto', pub.id_producto]" class="pub-nom-link">{{ pub.nombre }}</a>
+                </h2>
+                <strong class="pub-precio">{{ formatearPrecio(pub.precio) }}</strong>
+                <a [routerLink]="['/catalogo/producto', pub.id_producto]" class="btn-card">
+                  <span>Ver detalle</span>
+                  <svg lucideArrowRight [size]="15" aria-hidden="true"></svg>
+                </a>
+              </div>
+            </article>
+          }
+        </div>
+      } @else {
+        <div class="grid-negocios">
+          @for (emp of emprendimientos(); track emp.id) {
+            <article class="card-biz">
+              <a [routerLink]="['/catalogo', emp.id]" class="card-biz-img" [attr.aria-label]="'Ver perfil de ' + emp.nombre">
+                <app-imagen-negocio [url]="emp.imagen_url" [alt]="emp.nombre" tipo="negocio" ajuste="contain" [iconSize]="44" />
+                @if (emp.categoria) {
+                  <span class="badge-cat badge-float">{{ emp.categoria }}</span>
+                }
+              </a>
+
+              <div class="card-biz-body">
+                <h2>
+                  <a [routerLink]="['/catalogo', emp.id]" class="pub-nom-link">{{ emp.nombre }}</a>
+                </h2>
+                <p>{{ emp.descripcion || 'Negocio local verificado en Impulsa Ipiales.' }}</p>
+                <a [routerLink]="['/catalogo', emp.id]" class="btn-card">
+                  <span>Explorar catálogo</span>
+                  <svg lucideArrowRight [size]="15" aria-hidden="true"></svg>
+                </a>
+              </div>
+            </article>
+          }
+        </div>
+      }
+    </main>
+  </div>
+</div>

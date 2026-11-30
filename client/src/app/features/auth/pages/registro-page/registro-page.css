@@ -1,0 +1,391 @@
+.auth-split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    min-height: 100vh;
+    background-color: var(--color-surface);
+}
+
+/* Columna Izquierda: Panel de marca verde bosque */
+.auth-brand {
+    display: flex;
+    padding: 2.75rem;
+    background: linear-gradient(155deg, var(--color-primary-dark) 0%, #022C22 100%);
+    color: #FFFFFF;
+}
+
+.brand-contenido {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    width: 100%;
+    max-width: 500px;
+    margin: 0 auto;
+    gap: 2rem;
+}
+
+.brand-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.brand-logo {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.brand-icono {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-sm);
+    background-color: rgba(255, 255, 255, 0.14);
+    color: var(--color-accent-bright);
+}
+
+.brand-nombre {
+    font-family: var(--font-heading);
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #FFFFFF;
+}
+
+.brand-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.35rem 0.85rem;
+    border-radius: 999px;
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    background-color: rgba(217, 119, 6, 0.18);
+    color: #FDE68A;
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+.brand-cuerpo h2 {
+    margin: 0 0 0.85rem;
+    font-size: clamp(1.75rem, 2.8vw, 2.25rem);
+    font-weight: 800;
+    line-height: 1.2;
+    color: #FFFFFF;
+}
+
+.brand-descripcion {
+    margin: 0 0 1.75rem;
+    color: #D1FAE5;
+    font-size: 1rem;
+    line-height: 1.6;
+}
+
+.brand-tarjeta {
+    padding: 1.35rem 1.5rem;
+    margin-bottom: 1.75rem;
+    border-radius: var(--radius-lg);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.08);
+    box-shadow: var(--shadow-md);
+}
+
+.brand-tarjeta-etiqueta {
+    display: inline-block;
+    margin-bottom: 0.45rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+    background-color: rgba(245, 158, 11, 0.22);
+    color: #FDE68A;
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.brand-tarjeta strong {
+    display: block;
+    margin-bottom: 0.4rem;
+    font-family: var(--font-heading);
+    font-size: 1.1rem;
+    color: #FFFFFF;
+}
+
+.brand-tarjeta p {
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    color: #D1FAE5;
+}
+
+.brand-beneficios {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+}
+
+.brand-beneficios li {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    font-size: 0.95rem;
+    color: #ECFDF5;
+}
+
+.brand-beneficios svg {
+    flex-shrink: 0;
+    color: #34D399;
+}
+
+/* Columna Derecha: Formulario */
+.auth-panel-form {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2.5rem 2rem;
+    background-color: var(--color-surface);
+}
+
+.auth-form-container {
+    width: 100%;
+    max-width: 480px;
+}
+
+.auth-top-bar {
+    margin-bottom: 1.5rem;
+}
+
+.enlace-volver {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: var(--color-text-muted);
+    font-size: 0.9rem;
+    font-weight: 500;
+    text-decoration: none;
+    transition: color 0.15s ease;
+}
+
+.enlace-volver:hover {
+    color: var(--color-primary);
+}
+
+.auth-titulo-bloque h1 {
+    margin: 0 0 0.4rem;
+    font-size: 1.85rem;
+    font-weight: 800;
+    color: var(--color-text-main);
+}
+
+.intro {
+    margin: 0 0 1.4rem;
+    color: var(--color-text-muted);
+    font-size: 0.95rem;
+    line-height: 1.5;
+}
+
+.alerta {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    padding: 0.85rem 1rem;
+    border-radius: var(--radius-sm);
+    margin-bottom: 1.15rem;
+    font-size: 0.9rem;
+    line-height: 1.45;
+}
+
+.alerta svg {
+    flex-shrink: 0;
+    margin-top: 0.1rem;
+}
+
+.alerta-exito {
+    background-color: var(--color-primary-soft);
+    color: var(--color-primary-dark);
+    border: 1px solid #A7F3D0;
+}
+
+.alerta-error {
+    background-color: var(--color-danger-soft);
+    color: #991B1B;
+    border: 1px solid #FECACA;
+}
+
+.auth-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1.05rem;
+}
+
+.campo {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.campo label {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--color-text-main);
+}
+
+.input-con-icono {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.input-icono-izq {
+    position: absolute;
+    left: 0.85rem;
+    display: inline-flex;
+    color: var(--color-text-muted);
+    pointer-events: none;
+}
+
+.input-con-icono input {
+    width: 100%;
+    padding: 0.7rem 0.9rem 0.7rem 2.65rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-surface);
+    color: var(--color-text-main);
+    font-size: 0.95rem;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.input-con-icono input.con-toggle {
+    padding-right: 2.85rem;
+}
+
+.input-con-icono input:focus {
+    outline: none;
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 3px rgba(4, 120, 87, 0.14);
+}
+
+.btn-toggle-pass {
+    position: absolute;
+    right: 0.5rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.35rem;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--color-text-muted);
+    cursor: pointer;
+    transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.btn-toggle-pass:hover {
+    color: var(--color-text-main);
+    background-color: var(--color-bg);
+}
+
+.requisitos-lista {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem 0.9rem;
+    padding: 0.35rem 0 0;
+    margin: 0;
+}
+
+.requisitos-lista li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+    transition: color 0.15s ease;
+}
+
+.requisitos-lista li.cumplido {
+    color: var(--color-primary);
+    font-weight: 600;
+}
+
+.error {
+    color: var(--color-danger);
+    font-size: 0.82rem;
+    font-weight: 500;
+}
+
+.btn-submit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    width: 100%;
+    margin-top: 0.35rem;
+    padding: 0.82rem 1.25rem;
+    border: none;
+    border-radius: var(--radius-sm);
+    background-color: var(--color-primary);
+    color: #FFFFFF;
+    font-size: 0.98rem;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: var(--shadow-sm);
+    transition: background-color 0.15s ease;
+}
+
+.btn-submit:hover:not(:disabled) {
+    background-color: var(--color-primary-hover);
+}
+
+.btn-submit:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+.nota-politicas {
+    margin: 1rem 0 0;
+    font-size: 0.8rem;
+    line-height: 1.45;
+    color: var(--color-text-muted);
+    text-align: center;
+}
+
+.enlace-alternativo {
+    margin: 1.35rem 0 0;
+    padding-top: 1.15rem;
+    border-top: 1px solid var(--color-border);
+    text-align: center;
+    font-size: 0.92rem;
+    color: var(--color-text-muted);
+}
+
+.enlace-alternativo a {
+    margin-left: 0.25rem;
+    color: var(--color-primary);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.enlace-alternativo a:hover {
+    color: var(--color-primary-hover);
+    text-decoration: underline;
+}
+
+@media (max-width: 900px) {
+    .auth-split {
+        grid-template-columns: 1fr;
+    }
+
+    .auth-brand {
+        display: none;
+    }
+
+    .auth-panel-form {
+        padding: 2rem 1.25rem;
+    }
+}

@@ -1,0 +1,303 @@
+<div class="pd-wrap">
+  @if (cargando()) {
+    <div class="pd-state card" role="status">
+      <div class="pd-bar"></div>
+      <p>Cargando ficha del producto...</p>
+    </div>
+  } @else if (error()) {
+    <div class="pd-state card" role="alert">
+      <h1>Publicación no disponible</h1>
+      <p>{{ error() }}</p>
+      <div class="state-actions">
+        <button type="button" class="btn-outline" (click)="reintentar()">Reintentar</button>
+        <a routerLink="/catalogo" class="btn-verde">Volver al catálogo</a>
+      </div>
+    </div>
+  } @else if (producto(); as prod) {
+    <!-- Breadcrumb superior -->
+    <nav class="breadcrumb" aria-label="Ruta de navegación">
+      <a routerLink="/">Inicio</a>
+      <svg lucideChevronRight [size]="14" aria-hidden="true"></svg>
+      <a routerLink="/catalogo">Catálogo</a>
+      @if (prod.nombre_categoria) {
+        <svg lucideChevronRight [size]="14" aria-hidden="true"></svg>
+        <a routerLink="/catalogo" [queryParams]="{ categoria: prod.id_categoria, vista: 'productos' }">
+          {{ prod.nombre_categoria }}
+        </a>
+      }
+      <svg lucideChevronRight [size]="14" aria-hidden="true"></svg>
+      <span class="crumb-actual">{{ prod.nombre }}</span>
+    </nav>
+
+    <!-- Ficha E-commerce 2 Columnas -->
+    <section class="pd-card card">
+      <div class="pd-grid">
+        <!-- Columna Izquierda: Vitrina Visual -->
+        <div class="gallery-col">
+          <div class="thumbs-rail" role="tablist" aria-label="Miniaturas de imagen">
+            @for (img of galeriaProducto(); track $index) {
+              <button
+                type="button"
+                role="tab"
+                class="thumb-btn"
+                [class.activa]="vistaActiva() === $index"
+                [attr.aria-selected]="vistaActiva() === $index"
+                (click)="seleccionarVista($index)"
+              >
+                <div class="thumb-img">
+                  <app-imagen-negocio
+                    [url]="img.url_imagen || null"
+                    [alt]="prod.nombre + ' - Foto ' + ($index + 1)"
+                    [tipo]="prod.tipo"
+                    ajuste="contain"
+                    [iconSize]="22"
+                  />
+                </div>
+                <span class="thumb-lbl">
+                  {{ $index === 0 ? (prod.tipo === 'servicio' ? 'Servicio' : 'Portada') : ('Foto ' + ($index + 1)) }}
+                </span>
+              </button>
+            }
+
+            <button
+              type="button"
+              role="tab"
+              class="thumb-btn"
+              [class.activa]="vistaActiva() === 'negocio'"
+              [attr.aria-selected]="vistaActiva() === 'negocio'"
+              (click)="seleccionarVista('negocio')"
+            >
+              <div class="thumb-img">
+                <app-imagen-negocio
+                  [url]="prod.imagen_emprendimiento"
+                  [alt]="prod.nombre_emprendimiento"
+                  tipo="negocio"
+                  ajuste="contain"
+                  [iconSize]="22"
+                />
+              </div>
+              <span class="thumb-lbl">Negocio</span>
+            </button>
+          </div>
+
+          <div class="main-stage">
+            @if (vistaActiva() === 'negocio') {
+              <app-imagen-negocio
+                [url]="prod.imagen_emprendimiento"
+                [alt]="prod.nombre_emprendimiento"
+                tipo="negocio"
+                ajuste="contain"
+                [iconSize]="56"
+              />
+            } @else {
+              <app-imagen-negocio
+                [url]="imagenProductoActivaUrl()"
+                [alt]="prod.nombre"
+                [tipo]="prod.tipo"
+                ajuste="contain"
+                [iconSize]="56"
+              />
+            }
+            <span class="stage-badge" [class.serv]="prod.tipo === 'servicio'">
+              {{ vistaActiva() === 'negocio' ? 'Negocio local' : (prod.tipo === 'servicio' ? 'Servicio' : 'Producto') }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Columna Derecha: Ficha Comercial -->
+        <div class="info-col">
+          <div class="biz-top">
+            <span class="biz-prefix">Emprendimiento:</span>
+            <a [routerLink]="['/catalogo', prod.id_emprendimiento]" class="biz-link">
+              <svg lucideStore [size]="15" aria-hidden="true"></svg>
+              <span>{{ prod.nombre_emprendimiento }}</span>
+            </a>
+            <span class="badge-verified">
+              <svg lucideShieldCheck [size]="13" aria-hidden="true"></svg>
+              Negocio local verificado
+            </span>
+          </div>
+
+          <h1 class="pd-title">{{ prod.nombre }}</h1>
+
+          <!-- Tarjetas de ficha técnica -->
+          <div class="specs-grid">
+            <div class="spec-box">
+              <span class="spec-ico" aria-hidden="true">
+                @if (prod.tipo === 'servicio') {
+                  <svg lucideWrench [size]="18"></svg>
+                } @else {
+                  <svg lucidePackage [size]="18"></svg>
+                }
+              </span>
+              <div>
+                <span class="spec-lbl">Tipo de oferta</span>
+                <strong>{{ prod.tipo === 'servicio' ? 'Servicio local' : 'Producto físico' }}</strong>
+              </div>
+            </div>
+
+            <div class="spec-box">
+              <span class="spec-ico" aria-hidden="true">
+                <svg lucideMapPin [size]="18"></svg>
+              </span>
+              <div>
+                <span class="spec-lbl">Ubicación y cobertura</span>
+                <strong>
+                  Ipiales, Nariño{{ prod.direccion_emprendimiento ? ' · ' + prod.direccion_emprendimiento : '' }}
+                </strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- Descripción -->
+          <div class="desc-box">
+            <h2>Descripción</h2>
+            <p>
+              {{ prod.descripcion || 'Consulta directamente con el emprendimiento para conocer más detalles y disponibilidad.' }}
+            </p>
+          </div>
+
+          <!-- Bloque de precio -->
+          <div class="price-box">
+            <strong class="price-val">{{ formatearPrecio(prod.precio) }}</strong>
+            <div class="trust-pills">
+              <span class="trust-pill">Trato directo sin comisiones</span>
+              <span class="trust-pill">Comercio de Ipiales</span>
+            </div>
+          </div>
+
+          <!-- Botones de acción principal -->
+          <div class="cta-stack">
+            @if (urlWhatsAppDirecto(prod); as waUrl) {
+              <a
+                class="btn-wa-directo"
+                [href]="waUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <svg lucideMessageCircle [size]="18" aria-hidden="true"></svg>
+                <span>Consultar por WhatsApp ahora</span>
+                <svg lucideArrowUpRight [size]="16" aria-hidden="true"></svg>
+              </a>
+            } @else if (prod.correo_emprendimiento) {
+              <a
+                class="btn-wa-directo"
+                [href]="'mailto:' + prod.correo_emprendimiento + '?subject=Consulta: ' + prod.nombre"
+              >
+                <svg lucideMail [size]="18" aria-hidden="true"></svg>
+                <span>Contactar por correo electrónico</span>
+              </a>
+            } @else {
+              <a [routerLink]="['/catalogo', prod.id_emprendimiento]" class="btn-wa-directo">
+                <svg lucidePhone [size]="18" aria-hidden="true"></svg>
+                <span>Ver datos de contacto del negocio</span>
+              </a>
+            }
+
+            <button
+              type="button"
+              class="btn-lista"
+              [class.confirmado]="agregadoReciente()"
+              (click)="agregarALista(prod)"
+            >
+              @if (agregadoReciente()) {
+                <svg lucideCheck [size]="18" aria-hidden="true"></svg>
+                <span>Agregado a tu lista de consulta</span>
+              } @else {
+                <svg lucidePlus [size]="18" aria-hidden="true"></svg>
+                <span>Agregar a mi lista de consulta</span>
+              }
+            </button>
+          </div>
+
+          <!-- Contacto auxiliar + Reporte discreto -->
+          <div class="aux-row">
+            <div class="aux-links">
+              @if (prod.telefono_emprendimiento) {
+                <a class="aux-contact" [href]="'tel:' + prod.telefono_emprendimiento">
+                  <svg lucidePhone [size]="14" aria-hidden="true"></svg>
+                  <span>{{ prod.telefono_emprendimiento }}</span>
+                </a>
+              }
+              @if (prod.correo_emprendimiento) {
+                <a class="aux-contact" [href]="'mailto:' + prod.correo_emprendimiento">
+                  <svg lucideMail [size]="14" aria-hidden="true"></svg>
+                  <span>{{ prod.correo_emprendimiento }}</span>
+                </a>
+              }
+            </div>
+
+            <button
+              type="button"
+              class="btn-reportar"
+              (click)="abrirReporte()"
+              title="Reportar esta publicación"
+            >
+              <svg lucideFlag [size]="14" aria-hidden="true"></svg>
+              <span>Reportar publicación</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sección Inferior: Más de este emprendimiento -->
+    <section class="more-sec" aria-labelledby="mas-negocio-tit">
+      <div class="more-head">
+        <div>
+          <h2 id="mas-negocio-tit">Más de este emprendimiento</h2>
+          <p>Otras ofertas publicadas por {{ prod.nombre_emprendimiento }}.</p>
+        </div>
+        <a [routerLink]="['/catalogo', prod.id_emprendimiento]" class="link-perfil">
+          <span>Ver perfil completo del negocio</span>
+          <svg lucideChevronRight [size]="16" aria-hidden="true"></svg>
+        </a>
+      </div>
+
+      @if (prod.relacionados.length === 0) {
+        <div class="more-empty card">
+          <p>Este negocio aún no tiene otras publicaciones adicionales.</p>
+          <a [routerLink]="['/catalogo', prod.id_emprendimiento]" class="btn-outline">
+            <span>Visitar perfil de {{ prod.nombre_emprendimiento }}</span>
+            <svg lucideArrowRight [size]="15" aria-hidden="true"></svg>
+          </a>
+        </div>
+      } @else {
+        <div class="rel-grid">
+          @for (rel of prod.relacionados; track rel.id_producto) {
+            <article class="rel-card">
+              <a [routerLink]="['/catalogo/producto', rel.id_producto]" class="rel-img">
+                <app-imagen-negocio
+                  [url]="rel.imagen_url"
+                  [alt]="rel.nombre"
+                  [tipo]="rel.tipo"
+                  [iconSize]="36"
+                />
+                <span class="rel-badge" [class.serv]="rel.tipo === 'servicio'">
+                  {{ rel.tipo === 'servicio' ? 'Servicio' : 'Producto' }}
+                </span>
+              </a>
+              <div class="rel-body">
+                @if (rel.nombre_categoria) {
+                  <span class="rel-cat">{{ rel.nombre_categoria }}</span>
+                }
+                <a [routerLink]="['/catalogo/producto', rel.id_producto]" class="rel-tit">
+                  {{ rel.nombre }}
+                </a>
+                <strong class="rel-price">{{ formatearPrecio(rel.precio) }}</strong>
+              </div>
+            </article>
+          }
+        </div>
+      }
+    </section>
+  }
+
+  <app-reporte-modal
+    [isOpen]="modalReporteAbierto()"
+    [idProducto]="producto()?.id_producto"
+    [nombreObjetivo]="producto()?.nombre || ''"
+    [tipoObjetivo]="'producto'"
+    (cerrar)="cerrarReporte()"
+  />
+</div>

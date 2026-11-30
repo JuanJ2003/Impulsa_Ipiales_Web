@@ -1,0 +1,124 @@
+@if (mostrarNavbar()) {
+  <header class="site-header">
+    <!-- Fila superior del Marketplace -->
+    <div class="nav-top">
+      <div class="nav-wrap nav-top-grid">
+        <div class="nav-brand-group">
+          <a routerLink="/" class="brand-logo">
+            <span class="brand-ico" aria-hidden="true">
+              <svg lucideSprout [size]="20" [strokeWidth]="2.1"></svg>
+            </span>
+            <span class="brand-txt">Impulsa <strong>Ipiales</strong></span>
+          </a>
+
+          <a routerLink="/catalogo" class="btn-categorias">
+            <svg lucideLayoutGrid [size]="16" aria-hidden="true"></svg>
+            <span>Categorías</span>
+          </a>
+        </div>
+
+        <form class="nav-search" [formGroup]="formBusqueda" (ngSubmit)="buscarEnCatalogo()" role="search" aria-label="Búsqueda global">
+          <input
+            type="search"
+            formControlName="q"
+            placeholder="Buscar productos, servicios o emprendimientos en Ipiales..."
+            aria-label="Buscar productos, servicios o emprendimientos en Ipiales"
+          />
+          <button type="submit" class="btn-search" aria-label="Buscar en catálogo">
+            <svg lucideSearch [size]="17" aria-hidden="true"></svg>
+          </button>
+        </form>
+
+        <div class="nav-actions">
+          <a routerLink="/catalogo" routerLinkActive="nav-link-activo" class="nav-link-icon">
+            <svg lucideLayoutGrid [size]="16" aria-hidden="true"></svg>
+            <span>Explorar</span>
+          </a>
+
+          @if (authService.estaAutenticado()) {
+            <a routerLink="/panel" class="btn-nav-panel">
+              <svg lucideLayoutDashboard [size]="16" aria-hidden="true"></svg>
+              <span>Mi Panel</span>
+            </a>
+            <button type="button" class="btn-nav-salir" (click)="cerrarSesion()" title="Cerrar sesión" aria-label="Cerrar sesión">
+              <svg lucideLogOut [size]="16" aria-hidden="true"></svg>
+            </button>
+          } @else {
+            <a routerLink="/login" class="nav-link-icon">
+              <svg lucideLogIn [size]="16" aria-hidden="true"></svg>
+              <span>Ingresar</span>
+            </a>
+            <a routerLink="/registro" class="btn-nav-registro">
+              <svg lucideUserPlus [size]="16" aria-hidden="true"></svg>
+              <span>Crear cuenta</span>
+            </a>
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- Franja secundaria verde bosque -->
+    <nav class="nav-strip" aria-label="Accesos rápidos de navegación">
+      <div class="nav-wrap nav-strip-inner">
+        <div class="strip-links">
+          <a routerLink="/" routerLinkActive="strip-activo" [routerLinkActiveOptions]="{ exact: true }">Inicio</a>
+          <a routerLink="/catalogo" [queryParams]="{ vista: 'productos' }">Productos y Servicios</a>
+          <a routerLink="/catalogo" [queryParams]="{ vista: 'emprendimientos' }">Emprendimientos</a>
+          <a routerLink="/" fragment="como-funciona">Cómo funciona</a>
+        </div>
+
+        <div class="strip-badge">
+          <svg lucideShieldCheck [size]="15" aria-hidden="true"></svg>
+          <span>Comercio Local Verificado · Ipiales, Nariño</span>
+        </div>
+      </div>
+    </nav>
+  </header>
+}
+
+<router-outlet />
+
+@if (mostrarNavbar()) {
+  <footer class="site-footer">
+    <div class="nav-wrap footer-grid">
+      <div class="footer-col">
+        <a routerLink="/" class="footer-brand">
+          <span class="brand-ico" aria-hidden="true">
+            <svg lucideSprout [size]="18" [strokeWidth]="2.1"></svg>
+          </span>
+          <strong>Impulsa Ipiales</strong>
+        </a>
+        <p class="footer-desc">
+          Vitrina digital que conecta emprendimientos, productos y servicios verificados de Ipiales con la comunidad local.
+        </p>
+      </div>
+
+      <div class="footer-col">
+        <h3>Explorar Catálogo</h3>
+        <ul>
+          <li><a routerLink="/catalogo" [queryParams]="{ vista: 'productos' }">Productos y Servicios</a></li>
+          <li><a routerLink="/catalogo" [queryParams]="{ vista: 'emprendimientos' }">Emprendimientos locales</a></li>
+          <li><a routerLink="/catalogo">Todas las categorías</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h3>Para Emprendedores</h3>
+        <ul>
+          <li><a routerLink="/registro">Registra tu negocio</a></li>
+          <li><a routerLink="/login">Iniciar sesión</a></li>
+          <li><a routerLink="/panel">Panel comercial</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h3>Información / Contacto</h3>
+        <p class="footer-meta"><svg lucideMapPin [size]="15" aria-hidden="true"></svg> Ipiales, Nariño · Colombia</p>
+        <p class="footer-meta"><svg lucideShieldCheck [size]="15" aria-hidden="true"></svg> Negocios y oferta moderada</p>
+        <p class="footer-copy">© {{ anioActual }} Impulsa Ipiales. Comercio local sin comisiones.</p>
+      </div>
+    </div>
+  </footer>
+
+  <app-consulta-whatsapp-drawer />
+}
