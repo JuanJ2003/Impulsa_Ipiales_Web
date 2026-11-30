@@ -1,17 +1,16 @@
-require('dotenv').config();
-
+const env = require('./config/env');
 const app = require('./app');
 const pool = require('./database/pool');
-
-const PORT = Number(process.env.PORT || 3001);
 
 async function startServer() {
     // Verificamos la conexión a MySQL antes de iniciar.
     await pool.query('SELECT 1');
 
-    app.listen(PORT, () => {
-        console.log(`API disponible en el puerto ${PORT}`);
+    const server = app.listen(env.port, env.host, () => {
+        console.log(`API disponible en http://${env.host}:${env.port} (${env.nodeEnv})`);
     });
+
+    return server;
 }
 
 startServer().catch((error) => {

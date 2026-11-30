@@ -1,4 +1,5 @@
-USE impulsa_ipiales;
+-- Selecciona la base de datos destino antes de ejecutar este script
+-- (en local: `impulsa_ipiales`; en Railway: la base por defecto de `MYSQLDATABASE` / `MYSQL_URL`).
 
 -- Migración 002: Tabla de tokens de un solo uso para recuperación de contraseña.
 -- Almacena únicamente el hash SHA-256 del token (nunca el valor en claro).

@@ -1,7 +1,8 @@
 -- Categorías, políticas y datos semilla iniciales para desarrollo local.
 -- Compatible con el esquema de migrations/001_initial_schema.sql.
 -- Puede ejecutarse repetidamente de forma idempotente.
-USE impulsa_ipiales;
+-- Selecciona la base de datos destino antes de ejecutar este script
+-- (en local: `impulsa_ipiales`; en Railway: la base por defecto de `MYSQLDATABASE` / `MYSQL_URL`).
 
 INSERT INTO categorias_emprendimientos (nombre, descripcion) VALUES
   ('Alimentos y bebidas', 'Restaurantes, panaderías, cafeterías y alimentos.'),

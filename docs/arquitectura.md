@@ -424,3 +424,53 @@ A la fecha, las siguientes capacidades se encuentran completamente implementadas
 
 ### Próximos incrementos planificados:
 - Sin historias de usuario pendientes dentro del alcance actual del MVP.
+
+---
+
+## 10. Despliegue en producción (Railway)
+
+El monorepositorio está preparado para desplegarse como un **servicio unificado** en Railway (Node.js + Express sirviendo la API REST `/api/v1`, los archivos estáticos `/uploads` y el bundle compilado de Angular) conectado a un servicio **MySQL** administrado por Railway.
+
+### 10.1. Configuración de compilación y arranque (`railway.json` y `nixpacks.toml`)
+
+- **Runtime:** Node.js 24 (`nixpacks.toml` con `nodejs_24`, compatible con Angular 22).
+- **Build (`buildCommand`):**
+  ```bash
+  npm ci --prefix server && npm ci --prefix client && npm run build --prefix client
+  ```
+  El compilador de Angular utiliza `fileReplacements` (`client/angular.json`) para sustituir `environment.ts` (`http://localhost:3001/api/v1`) por `environment.production.ts` (`/api/v1`), generando los artefactos en `client/dist/client/browser`.
+- **Start (`startCommand`):**
+  ```bash
+  npm start --prefix server
+  ```
+  `server/src/server.js` verifica la conexión a MySQL (`SELECT 1`) y arranca en `0.0.0.0:${PORT}`.
+- **Proxy y estáticos (`server/src/app.js`):**
+  - `app.set('trust proxy', 1)` habilita la lectura correcta de IP detrás del proxy inverso de Railway para `express-rate-limit`.
+  - `helmet` incluye directivas CSP compatibles con estilos/scripts inline de Angular (`beasties`), Google Fonts y vistas previas `blob:`/`data:`.
+  - En `NODE_ENV=production`, Express sirve `client/dist/client/browser` y aplica un fallback SPA a `index.html` únicamente para peticiones `GET`/`HEAD` fuera de `/api/*`, `/assets/*` y `/uploads/*`, conservando el manejador `notFound` JSON para rutas inexistentes de la API.
+- **Healthcheck:** `GET /api/v1/health` (configurado en `railway.json`).
+
+### 10.2. Variables de entorno en Railway
+
+| Variable | Requerida | Descripción |
+| --- | --- | --- |
+| `NODE_ENV` | Sí | Debe establecerse en `production`. |
+| `HOST` | No | Por defecto `0.0.0.0`. |
+| `PORT` | Automática | Inyectada por Railway (respaldo `3001` en desarrollo). |
+| `CLIENT_ORIGIN` | Recomendada | Uno o más orígenes separados por coma (ej. `https://tu-app.up.railway.app`). `env.js` también agrega automáticamente `https://${RAILWAY_PUBLIC_DOMAIN}` si Railway la expone. |
+| `MYSQLHOST`, `MYSQLPORT`, `MYSQLUSER`, `MYSQLPASSWORD`, `MYSQLDATABASE` | Sí (o `MYSQL_URL` / `DB_*`) | Variables estándar inyectadas al vincular el plugin MySQL de Railway en el servicio de la app (`${{MySQL.MYSQLHOST}}`, etc.). |
+| `JWT_SECRET` | Sí | Secreto aleatorio de al menos 32 caracteres (en producción se rechazan valores por defecto o inseguros). |
+| `JWT_EXPIRES_IN_SECONDS` | No | Vigencia del token JWT en segundos (por defecto `28800`). |
+| `MFA_ENCRYPTION_KEY` | Sí | Secreto aleatorio independiente de al menos 32 caracteres para cifrar secretos TOTP con AES-256-GCM. |
+| `MFA_ISSUER` | No | Nombre mostrado en apps autenticadoras (por defecto `Impulsa Ipiales`). |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Opcional | Configuración SMTP para envío real de correos de recuperación de contraseña. |
+
+### 10.3. Inicialización de base de datos y almacenamiento de imágenes
+
+1. Los scripts en `database/migrations/` (`001_initial_schema.sql`, `002_tokens_recuperacion.sql`, `003_producto_imagenes.sql`) y `database/seeds.sql` omiten la sentencia fija `USE impulsa_ipiales;` para ejecutarse sobre la base provista por Railway (`railway` o `MYSQLDATABASE`).
+2. Ejecuta los scripts en orden usando `MYSQL_PUBLIC_URL` / `MYSQL_URL` o los parámetros de conexión del servicio MySQL de Railway:
+   - `database/migrations/001_initial_schema.sql`
+   - `database/migrations/002_tokens_recuperacion.sql`
+   - `database/migrations/003_producto_imagenes.sql`
+   - `database/seeds.sql` (cargar categorías y política vigente `1.0`; en producción real, desactivar o actualizar las cuentas demo `.local`).
+3. **Persistencia de `/uploads`:** el almacenamiento local de imágenes (`server/uploads/`) es efímero entre redespliegues en contenedores estándar; para conservar fotografías cargadas por emprendedores en Railway, monta un **Volume** en `/app/server/uploads`.

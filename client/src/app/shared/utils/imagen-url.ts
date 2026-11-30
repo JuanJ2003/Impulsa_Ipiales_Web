@@ -5,6 +5,9 @@ import { environment } from '../../../environments/environment';
  */
 function obtenerOrigenBackend(): string {
     try {
+        if (typeof window === 'undefined') {
+            return '';
+        }
         return new URL(environment.apiUrl, window.location.origin).origin;
     } catch {
         return '';
