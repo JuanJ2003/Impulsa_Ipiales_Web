@@ -96,3 +96,35 @@ Para cada caso registrar versión/commit probado, datos de prueba, pasos, result
 | **CP-26** | `PUT /api/v1/publicaciones/:id` | Emprendedor intenta actualizar el `id_producto` perteneciente a otro emprendimiento | `403 Forbidden` (`No tiene permisos para editar esta publicación.`), la BD no se modifica (RNF-02) | `403 Forbidden` rechazado de forma controlada mediante JOIN con titularidad por `id_usuario` | **Aprobado** |
 | **CP-27** | `PATCH /api/v1/publicaciones/:id/retirar` | Usuario retira publicación propia mediante confirmación interactiva | `200 OK`, `estado = 'retirado'` sin eliminación física (`DELETE`) en MySQL; recarga reactiva y mensaje de éxito | `200 OK`, soft-delete verificado en base de datos y reflejado en el catálogo | **Aprobado** |
 | **CP-28** | `PATCH /api/v1/publicaciones/:id/retirar` | Usuario intenta retirar publicación con `:id` perteneciente a otro emprendimiento | `404 Not Found` o `403 Forbidden`, sin modificación en la base de datos (RNF-02) | `404/403` controlado, pertenencia validada por `JOIN productos_servicios-emprendimientos` | **Aprobado** |
+
+---
+
+## 6. Verificación previa y post-despliegue en Railway
+
+### 6.1. Comprobaciones previas al push
+
+1. Verificar sintaxis de los módulos de servidor modificados:
+   ```bash
+   node --check server/src/config/env.js server/src/app.js server/src/server.js
+   ```
+2. Compilar el cliente Angular en modo producción (`environment.production.ts` → `apiUrl: '/api/v1'`):
+   ```bash
+   cd client && npm run build
+   ```
+   Confirmar que se genera `client/dist/client/browser/index.html` sin errores de TypeScript.
+
+### 6.2. Pruebas de humo post-despliegue en Railway
+
+Una vez desplegado el servicio y ejecutadas las migraciones/semillas sobre MySQL de Railway, validar sobre `https://<tu-dominio>.up.railway.app`:
+
+1. **Salud de la API y conexión MySQL:**
+   - `GET /api/v1/health` debe responder `200 OK` con `{ "status": "ok", "service": "impulsa-ipiales-api" }`.
+   - `GET /api/v1/categorias/emprendimientos` y `GET /api/v1/politicas/vigente` deben responder `200 OK` con datos reales de MySQL.
+2. **Entrega de SPA y aislamiento de `/api/*`:**
+   - Abrir `/` y recargar rutas internas directamente en el navegador (`/catalogo`, `/login`, `/panel`) debe responder `200 OK` sirviendo la aplicación Angular con estilos y fuentes cargados sin bloqueos CSP.
+   - `GET /api/v1/ruta-inexistente` debe responder `404 Not Found` en formato JSON (`{ "message": "Recurso no encontrado." }`), nunca HTML del fallback SPA.
+3. **CORS, proxy y rate limiting:**
+   - Realizar inicio de sesión válido desde la interfaz web y confirmar en herramientas de red que las peticiones a `/api/v1/auth/login` responden `200 OK` sin errores CORS.
+   - Verificar en los logs de arranque que Express no reporta advertencias de `express-rate-limit` sobre `X-Forwarded-For` (`trust proxy = 1`).
+4. **Recursos multimedia:**
+   - Verificar que las imágenes de ejemplo o subidas bajo `/uploads/...` cargan correctamente sobre HTTPS desde el mismo origen.

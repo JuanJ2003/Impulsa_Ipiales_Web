@@ -2,11 +2,13 @@
 
 ## Orden de ejecución
 
-1. Ejecutar `00_create_database.sql` con una cuenta administrativa de MySQL.
-2. Crear o verificar la cuenta `impulsa_app` para la ejecución normal de la API.
-3. Ejecutar `migrations/001_initial_schema.sql` con una cuenta autorizada a crear tablas dentro de `impulsa_ipiales`.
-4. Ejecutar `seeds.sql` para cargar las categorías de referencia.
-5. Verificar las tablas y categorías con las consultas siguientes.
+1. En entorno **local**, ejecutar `00_create_database.sql` con una cuenta administrativa de MySQL y crear/verificar la cuenta `impulsa_app`. En **Railway**, omitir este paso porque el servicio MySQL ya provisiona la base de datos por defecto (`MYSQLDATABASE`, normalmente `railway`).
+2. Ejecutar las migraciones en orden indicando la base de datos destino (`impulsa_ipiales` en local o `$MYSQLDATABASE` / `$MYSQL_URL` en Railway):
+   - `migrations/001_initial_schema.sql`
+   - `migrations/002_tokens_recuperacion.sql`
+   - `migrations/003_producto_imagenes.sql`
+3. Ejecutar `seeds.sql` para cargar categorías, la política vigente `1.0` y datos semilla iniciales (en producción real, cambiar o retirar las cuentas `.local` de prueba).
+4. Verificar las tablas y categorías con las consultas siguientes (seleccionando primero la base de datos destino).
 
 ```sql
 USE impulsa_ipiales;

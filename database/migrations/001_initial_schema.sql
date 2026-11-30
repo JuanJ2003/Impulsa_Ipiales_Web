@@ -1,4 +1,6 @@
-USE impulsa_ipiales;
+-- Selecciona la base de datos destino antes de ejecutar este script
+-- (en local: `mysql -u root -p impulsa_ipiales < database/migrations/001_initial_schema.sql`;
+-- en Railway: `mysql "$MYSQL_URL" < database/migrations/001_initial_schema.sql`).
 
 -- 1. Usuarios y autenticación
 CREATE TABLE IF NOT EXISTS usuarios (

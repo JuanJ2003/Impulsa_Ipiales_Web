@@ -1,4 +1,5 @@
-USE impulsa_ipiales;
+-- Selecciona la base de datos destino antes de ejecutar este script
+-- (en local: `impulsa_ipiales`; en Railway: la base por defecto de `MYSQLDATABASE` / `MYSQL_URL`).
 
 -- Migración 003: Galería de hasta 4 imágenes por producto/servicio.
 -- La primera imagen (orden = 1) se sincroniza siempre con productos_servicios.imagen_url.
