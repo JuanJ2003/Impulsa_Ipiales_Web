@@ -431,23 +431,16 @@ A la fecha, las siguientes capacidades se encuentran completamente implementadas
 
 El monorepositorio está preparado para desplegarse como un **servicio unificado** en Railway (Node.js + Express sirviendo la API REST `/api/v1`, los archivos estáticos `/uploads` y el bundle compilado de Angular) conectado a un servicio **MySQL** administrado por Railway.
 
-### 10.1. Configuración de compilación y arranque (`railway.json` y `nixpacks.toml`)
+### 10.1. Configuración de compilación y arranque (`Dockerfile` y `railway.json`)
 
-- **Runtime:** Node.js 24 (`nixpacks.toml` con `nodejs_24`, compatible con Angular 22).
-- **Build (`buildCommand`):**
-  ```bash
-  npm ci --prefix server && npm ci --prefix client && npm run build --prefix client
-  ```
-  El compilador de Angular utiliza `fileReplacements` (`client/angular.json`) para sustituir `environment.ts` (`http://localhost:3001/api/v1`) por `environment.production.ts` (`/api/v1`), generando los artefactos en `client/dist/client/browser`.
-- **Start (`startCommand`):**
-  ```bash
-  npm start --prefix server
-  ```
-  `server/src/server.js` verifica la conexión a MySQL (`SELECT 1`) y arranca en `0.0.0.0:${PORT}`.
+- **Contenedor multi-stage (`Dockerfile`):** Railway construye la imagen mediante `"builder": "DOCKERFILE"` apuntando a `Dockerfile`, basado en la imagen oficial **`node:24-slim`** (Node.js 24, compatible con Angular 22):
+  1. **Etapa `client-builder`:** copia `client/package*.json`, ejecuta `npm ci`, copia `client/` y ejecuta `npm run build` en configuración `production` (`fileReplacements` en `client/angular.json` sustituye `environment.ts` por `environment.production.ts` con `apiUrl: '/api/v1'`), generando el bundle en `/app/client/dist/client/browser`.
+  2. **Etapa `production`:** establece `WORKDIR /app/server` y `ENV NODE_ENV=production`, instala dependencias productivas (`npm ci --omit=dev`), copia `server/` y copia `/app/client/dist` desde `client-builder` hacia `/app/client/dist`.
+  3. **Arranque y puerto:** expone el puerto `3001` y ejecuta `CMD ["node", "src/server.js"]` dentro de `/app/server`; `server/src/server.js` verifica la conexión a MySQL (`SELECT 1`) y escucha en `0.0.0.0:${PORT}` (usando `PORT` inyectado por Railway o `3001` por defecto).
 - **Proxy y estáticos (`server/src/app.js`):**
   - `app.set('trust proxy', 1)` habilita la lectura correcta de IP detrás del proxy inverso de Railway para `express-rate-limit`.
   - `helmet` incluye directivas CSP compatibles con estilos/scripts inline de Angular (`beasties`), Google Fonts y vistas previas `blob:`/`data:`.
-  - En `NODE_ENV=production`, Express sirve `client/dist/client/browser` y aplica un fallback SPA a `index.html` únicamente para peticiones `GET`/`HEAD` fuera de `/api/*`, `/assets/*` y `/uploads/*`, conservando el manejador `notFound` JSON para rutas inexistentes de la API.
+  - En `NODE_ENV=production`, Express resuelve `../../client/dist/client/browser` desde `/app/server/src` (`/app/client/dist/client/browser`), sirve la SPA y aplica un fallback a `index.html` únicamente para peticiones `GET`/`HEAD` fuera de `/api/*`, `/assets/*` y `/uploads/*`, conservando el manejador `notFound` JSON para rutas inexistentes de la API.
 - **Healthcheck:** `GET /api/v1/health` (configurado en `railway.json`).
 
 ### 10.2. Variables de entorno en Railway
